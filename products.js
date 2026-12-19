@@ -25,16 +25,6 @@ window.ROGUE_PRODUCTS = [
     "summary": "A handcrafted bifold wallet designed with two more card pockets than the Classic. Timeless."
   },
   {
-    "id": "rolltop",
-    "name": "The Travel Wallet",
-    "category": "Wallets & Travel",
-    "filterGroup": "Bags & Travel",
-    "price": null,
-    "page": "travel-wallet.html",
-    "image": "",
-    "summary": "A practical travel wallet, built to keep everyday essentials together on the road."
-  },
-  {
     "id": "fieldbelt",
     "name": "The Warden Bifold",
     "category": "Wallets",
