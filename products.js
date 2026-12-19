@@ -21,7 +21,7 @@ window.ROGUE_PRODUCTS = [
     "filterGroup": "Wallets",
     "price": 185,
     "page": "the-sentinel.html",
-    "image": "images/products/sentinel-1.jpg",
+    "image": "images/products/20261201-215250-1-2.jpg",
     "summary": "A handcrafted bifold wallet designed with two more card pockets than the Classic. Timeless."
   },
   {
