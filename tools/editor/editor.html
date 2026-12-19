@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rogue Artisan · Site editor</title>
+<style>
+  :root{--bg:#0b100e;--panel:#121a16;--panel2:#18231d;--line:rgba(233,226,210,.12);--bone:#e9e2d2;--muted:#9da69c;--brass:#c9a35c;--green:#6fc08a;--red:#e07a6a;--blue:#7aa0e6}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--bone);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+  button:hover{border-color:rgba(201,163,92,.6)}
+  button.primary{background:var(--brass);color:#14110a;border-color:var(--brass);font-weight:650}
+  button.primary:disabled{opacity:.4;cursor:default}
+  button.danger{color:var(--red)}
+  button.on{background:rgba(201,163,92,.18);border-color:var(--brass);color:var(--bone)}
+  input,select,textarea{background:#0e1512;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid rgba(201,163,92,.5);border-color:transparent}
+  a{color:var(--brass)}
+  .app{display:grid;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr auto;height:100vh}
+  header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font:600 16px/1 Georgia,serif;margin:0 10px 0 0;white-space:nowrap}
+  .tabs{display:flex;gap:4px}
+  .tabs button{border-color:transparent;background:transparent;color:var(--muted)}
+  .tabs button.on{color:var(--bone)}
+  .spacer{flex:1}
+  aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel);padding:10px}
+  aside h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:8px 6px}
+  .pages button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;margin:1px 0}
+  .pages button small{display:block;color:var(--muted);font-size:11px}
+  .pages button.on{background:rgba(201,163,92,.15)}
+  .pages button.redir{opacity:.45}
+  main{overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .group{display:flex;gap:0}
+  .group button{border-radius:0;margin-left:-1px}
+  .group button:first-child{border-radius:8px 0 0 8px;margin-left:0}
+  .group button:last-child{border-radius:0 8px 8px 0}
+  .stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:18px;background:repeating-conic-gradient(#0d1411 0 25%,#0b100e 0 50%) 0 0/24px 24px}
+  .device{background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);transform-origin:top center;flex:none}
+  .device.phone,.device.tablet{border:10px solid #1d2420;border-radius:28px}
+  .device iframe{display:block;border:0;width:100%;height:100%;background:#0b100e}
+  .hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#1d2a40;border:1px solid var(--blue);padding:10px 14px;border-radius:10px;max-width:560px;display:none;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .hint.show{display:flex}
+  .badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;background:var(--green);color:#08140c;font-weight:700;font-size:12px;text-align:center}
+  .muted{color:var(--muted)}
+  footer{grid-column:1/-1;border-top:1px solid var(--line);background:var(--panel);padding:7px 16px;font-size:12px;color:var(--muted);display:flex;gap:16px;align-items:center}
+  .view{display:none;flex:1;overflow:auto}
+  .view.on{display:flex;flex-direction:column}
+  .data{padding:18px 22px;max-width:1100px;width:100%}
+  .data-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .data-head h2{margin:0;font:600 22px Georgia,serif}
+  .item{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:12px}
+  .item > summary{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 12px;cursor:pointer}
+  .item > summary::-webkit-details-marker{display:none}
+  .item > summary img,.thumb-empty{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#203026;flex:none}
+  .item > summary .t{flex:1}
+  .item > summary .t b{display:block}
+  .item-body{padding:4px 14px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field.wide{grid-column:1/-1}
+  .field label{font-size:12px;color:var(--muted)}
+  .field .help{font-size:11.5px;color:var(--muted)}
+  .field .warn{font-size:11.5px;color:var(--red)}
+  .row{display:flex;gap:8px;align-items:center}
+  .check{flex-direction:row;align-items:center;gap:8px}
+  .check input{width:auto}
+  .item-actions{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tag.sold{color:var(--red);border-color:var(--red)}
+  .tag.hidden{color:var(--blue);border-color:var(--blue)}
+  .shots{padding:18px 22px}
+  .shot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px}
+  .shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .shot a{display:block;height:300px;overflow:hidden;background:#000}
+  .shot img{width:100%;display:block}
+  .shot div{padding:8px 10px;font-size:12px}
+  .shot .err{color:var(--red);font-size:11.5px;margin-top:4px}
+  .checks{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+  .checks label{display:flex;gap:6px;align-items:center}
+  .checks input{width:auto}
+  .toast{position:fixed;right:18px;bottom:46px;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px);transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1;transform:none}
+  .toast.ok{border-color:var(--green)} .toast.bad{border-color:var(--red)}
+  .help-box{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:rgba(201,163,92,.06);color:#cfd3c8;margin-bottom:14px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Rogue Artisan · Editor</h1>
+    <nav class="tabs">
+      <button data-tab="text" class="on">Page text</button>
+      <button data-tab="shop">Shop items</button>
+      <button data-tab="products">Catalogue</button>
+      <button data-tab="shots">Chrome screenshots</button>
+    </nav>
+    <div class="spacer"></div>
+    <a href="/site/index.html" target="_blank" rel="noopener">Open site in a new tab ↗</a>
+  </header>
+
+  <aside>
+    <h2>Pages</h2>
+    <div class="pages" id="pages"></div>
+  </aside>
+
+  <main>
+    <!-- PAGE TEXT -->
+    <section class="view on" data-view="text">
+      <div class="toolbar">
+        <div class="group" title="Edit: click text to change it. Browse: click links normally.">
+          <button id="mode-edit" class="on">✎ Edit text</button>
+          <button id="mode-browse">Browse</button>
+        </div>
+        <div class="group" id="devices">
+          <button data-device="desktop" class="on">Desktop</button>
+          <button data-device="laptop">Laptop</button>
+          <button data-device="tablet">Tablet</button>
+          <button data-device="phone">Phone</button>
+        </div>
+        <button id="reload" title="Reload the page">↻</button>
+        <div class="spacer"></div>
+        <span class="muted" id="dirty-label">No unsaved changes</span>
+        <button id="discard">Discard</button>
+        <button id="save" class="primary" disabled>Save changes</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="device desktop" id="device"><iframe id="frame" title="Page preview"></iframe></div>
+      </div>
+      <div class="hint" id="hint"><span id="hint-text"></span><button id="hint-go">Open</button><button id="hint-close">✕</button></div>
+    </section>
+
+    <!-- SHOP / PRODUCTS -->
+    <section class="view" data-view="shop"><div class="data" id="shop-editor"></div></section>
+    <section class="view" data-view="products"><div class="data" id="products-editor"></div></section>
+
+    <!-- SCREENSHOTS -->
+    <section class="view" data-view="shots">
+      <div class="shots">
+        <div class="data-head"><h2>Chrome screenshots</h2></div>
+        <div class="help-box">Opens every page in a real Chrome/Chromium browser at each screen size, takes a full-page screenshot, and lists anything that failed to load (missing photos, script errors). Use it to check the whole site before you publish.</div>
+        <div class="checks" id="shot-devices">
+          <label><input type="checkbox" value="desktop" checked> Desktop (1440px)</label>
+          <label><input type="checkbox" value="tablet"> Tablet (820px)</label>
+          <label><input type="checkbox" value="phone" checked> Phone (390px)</label>
+          <label><input type="checkbox" id="shot-current"> Only the selected page</label>
+        </div>
+        <button class="primary" id="shoot">Take screenshots</button>
+        <span class="muted" id="shot-status"></span>
+        <div class="shot-grid" id="shot-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="git-status">Checking for changes…</span>
+    <span class="spacer"></span>
+    <span>Edits save straight into the site files. Publish by committing and pushing them to GitHub.</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = { page: localStorage.raPage || 'index.html', device: localStorage.raDevice || 'desktop', editing: true, dirty: 0, pages: [], tab: 'text' };
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+let toastTimer;
+function toast(text, kind = 'ok') {
+  const t = $('#toast'); t.textContent = text; t.className = `toast show ${kind}`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', 3200);
+}
+
+/* ---------- tabs ---------- */
+function showTab(tab) {
+  state.tab = tab;
+  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('.view').forEach(v => v.classList.toggle('on', v.dataset.view === tab));
+  if (tab === 'shop') loadData('shop');
+  if (tab === 'products') loadData('products');
+}
+$$('.tabs button').forEach(b => b.onclick = () => {
+  if (state.dirty && b.dataset.tab !== 'text' && !confirm('You have unsaved text changes on this page. Leave them unsaved for now?')) return;
+  showTab(b.dataset.tab);
+});
+
+/* ---------- pages ---------- */
+async function loadPages() {
+  state.pages = await api('/__api/pages');
+  $('#pages').innerHTML = state.pages.map(p => `
+    <button data-file="${esc(p.file)}" class="${p.redirect ? 'redir' : ''}" title="${p.redirect ? 'Old address that redirects to a newer page' : ''}">
+      ${esc(p.title.replace(/\s*[|·]\s*Rogue Artisan\s*$/, '') || p.file)}<small>${esc(p.file)}${p.redirect ? ' · redirect' : ''}</small>
+    </button>`).join('');
+  $$('#pages button').forEach(b => b.onclick = () => openPage(b.dataset.file));
+  if (!state.pages.some(p => p.file === state.page)) state.page = 'index.html';
+  openPage(state.page, true);
+}
+function openPage(file, force) {
+  if (!force && file === state.page && state.tab === 'text') return;
+  if (state.dirty && !confirm('You have unsaved text changes. Discard them?')) return;
+  state.page = file; localStorage.raPage = file;
+  $$('#pages button').forEach(b => b.classList.toggle('on', b.dataset.file === file));
+  if (state.tab !== 'text' && state.tab !== 'shots') showTab('text');
+  setDirty(0);
+  $('#frame').src = '/__edit/' + file;
+}
+
+/* ---------- devices ---------- */
+const DEVICES = { desktop: [1440, 900], laptop: [1280, 800], tablet: [820, 1180], phone: [390, 844] };
+function setDevice(name) {
+  state.device = name; localStorage.raDevice = name;
+  $$('#devices button').forEach(b => b.classList.toggle('on', b.dataset.device === name));
+  const dev = $('#device'); dev.className = 'device ' + name;
+  fitDevice();
+}
+function fitDevice() {
+  const [w, h] = DEVICES[state.device];
+  const dev = $('#device'), stage = $('#stage');
+  const frameExtra = state.device === 'phone' || state.device === 'tablet' ? 20 : 2;
+  const avail = stage.clientWidth - 36;
+  const scale = Math.min(1, avail / (w + frameExtra));
+  const height = state.device === 'desktop' || state.device === 'laptop' ? Math.max(h, (stage.clientHeight - 36) / scale - frameExtra) : h;
+  dev.style.width = w + frameExtra + 'px';
+  dev.style.height = height + frameExtra + 'px';
+  dev.style.transform = `scale(${scale})`;
+  dev.style.marginBottom = `${(height + frameExtra) * (scale - 1)}px`;
+}
+$$('#devices button').forEach(b => b.onclick = () => setDevice(b.dataset.device));
+addEventListener('resize', fitDevice);
+
+/* ---------- edit mode + saving ---------- */
+const frameWin = () => $('#frame').contentWindow;
+const tell = (msg) => frameWin() && frameWin().postMessage({ source: 'ra-editor', ...msg }, location.origin);
+function setMode(editing) {
+  state.editing = editing;
+  $('#mode-edit').classList.toggle('on', editing); $('#mode-browse').classList.toggle('on', !editing);
+  tell({ type: 'mode', editing });
+}
+$('#mode-edit').onclick = () => setMode(true);
+$('#mode-browse').onclick = () => setMode(false);
+function setDirty(n) {
+  state.dirty = n;
+  $('#save').disabled = !n;
+  $('#dirty-label').innerHTML = n ? `<span class="badge">${n}</span> unsaved change${n > 1 ? 's' : ''}` : 'No unsaved changes';
+}
+$('#save').onclick = () => tell({ type: 'collect' });
+$('#discard').onclick = () => tell({ type: 'discard' });
+$('#reload').onclick = () => { if (!state.dirty || confirm('Discard unsaved changes?')) { setDirty(0); frameWin().location.reload(); } };
+$('#hint-close').onclick = () => $('#hint').classList.remove('show');
+
+addEventListener('message', async (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.source !== 'ra-page') return;
+  const m = e.data;
+  if (m.type === 'ready') {
+    // Follow navigation that happened inside the preview (Browse mode).
+    if (m.file !== state.page) { state.page = m.file; localStorage.raPage = m.file; $$('#pages button').forEach(b => b.classList.toggle('on', b.dataset.file === m.file)); }
+    setDirty(0); setMode(state.editing);
+  }
+  if (m.type === 'dirty') setDirty(m.count);
+  if (m.type === 'hint') {
+    $('#hint-text').textContent = m.text; $('#hint').classList.add('show');
+    $('#hint-go').onclick = () => { $('#hint').classList.remove('show'); showTab(m.tab); };
+  }
+  if (m.type === 'edits') {
+    if (!m.edits.length) return;
+    try {
+      const r = await api('/__api/text', { method: 'POST', body: JSON.stringify({ file: m.file, hash: m.hash, edits: m.edits }) });
+      toast(`Saved ${r.saved} change${r.saved > 1 ? 's' : ''} to ${m.file}`);
+      setDirty(0); frameWin().location.reload(); refreshGit();
+    } catch (err) { toast(err.message, 'bad'); }
+  }
+});
+
+/* ---------- data editors (Shop items, Catalogue) ---------- */
+const FILTER_GROUPS = ['Wallets', 'Bags & Travel', 'Small Goods'];
+const SCHEMAS = {
+  shop: {
+    title: 'Shop items', file: 'shop-items.js', page: 'shop.html',
+    intro: 'Finished, ready-to-ship pieces shown on the Shop page. Paste each piece\'s Stripe Payment Link (Stripe Dashboard → Payment Links → Create → copy the https://buy.stripe.com/… link). Mark a piece Sold when it sells, or Hidden to take it off the site without deleting it.',
+    blank: () => ({ id: 'piece-' + Date.now().toString(36), name: 'New piece', category: 'Ready to ship', price: null, image: '', summary: '', stripeLink: '', sold: false, hidden: false }),
+    fields: [
+      { key: 'name', label: 'Name' },
+      { key: 'category', label: 'Label above the name', help: 'e.g. Wallets, Cardholder, One of one' },
+      { key: 'price', label: 'Price (CAD)', type: 'price', help: 'Should match the price in Stripe. Leave empty to hide.' },
+      { key: 'stripeLink', label: 'Stripe Payment Link', help: 'Starts with https://buy.stripe.com/ — empty shows "Ask about this piece" instead of Buy now.', check: v => v && !/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(v) ? 'This does not look like a Stripe Payment Link.' : '' },
+      { key: 'image', label: 'Photo', type: 'image', wide: true },
+      { key: 'summary', label: 'Short description', type: 'textarea', wide: true },
+      { key: 'sold', label: 'Sold (shows a Sold badge, no Buy button)', type: 'check' },
+      { key: 'hidden', label: 'Hidden (kept here, not shown on the site)', type: 'check' },
+      { key: 'id', label: 'Internal id', help: 'Any unique short name. Not shown on the site.' },
+    ],
+  },
+  products: {
+    title: 'Catalogue (commission designs)', file: 'products.js', page: 'catalogue.html',
+    intro: 'The designs on the Catalogue page. Name, label, price and summary also fill in the top of each product\'s own page. To change the longer story and specs on a product page, open that page under Pages and click the text.',
+    blank: () => ({ id: 'design-' + Date.now().toString(36), name: 'New design', category: 'Wallets', filterGroup: 'Wallets', price: null, page: '', image: '', summary: '' }),
+    fields: [
+      { key: 'name', label: 'Name' },
+      { key: 'category', label: 'Label', help: 'Shown on the card and product page, e.g. Wallets' },
+      { key: 'filterGroup', label: 'Catalogue filter', type: 'select', options: FILTER_GROUPS },
+      { key: 'price', label: 'Starting price (CAD)', type: 'price', help: 'Leave empty for "Enquire for pricing".' },
+      { key: 'page', label: 'Product page', type: 'page' },
+      { key: 'id', label: 'Page id', help: 'Must match data-product-page="…" in the product page. Change only if you change it there too.' },
+      { key: 'image', label: 'Catalogue photo', type: 'image', wide: true },
+      { key: 'summary', label: 'Summary', type: 'textarea', wide: true },
+    ],
+  },
+};
+const store = {};
+
+async function loadData(kind) {
+  try { store[kind] = (await api('/__api/data/' + kind)).items; store[kind + 'Dirty'] = false; renderData(kind); }
+  catch (err) { $(`#${kind}-editor`).innerHTML = `<p class="warn">${esc(err.message)}</p>`; }
+}
+function renderData(kind, openIndex) {
+  const s = SCHEMAS[kind], items = store[kind], box = $(`#${kind}-editor`);
+  const openSet = new Set($$('details.item[open]', box).map(d => Number(d.dataset.i)));
+  if (openIndex != null) openSet.add(openIndex);
+  box.innerHTML = `
+    <div class="data-head">
+      <h2>${esc(s.title)}</h2><span class="muted">${esc(s.file)} · ${items.length} item${items.length === 1 ? '' : 's'}</span>
+      <span class="spacer" style="flex:1"></span>
+      <button data-act="preview">Preview ${esc(s.page)}</button>
+      <button data-act="add">+ Add</button>
+      <button class="primary" data-act="save" ${store[kind + 'Dirty'] ? '' : 'disabled'}>Save ${esc(s.file)}</button>
+    </div>
+    <div class="help-box">${esc(s.intro)}</div>
+    ${items.length ? '' : '<p class="muted">Nothing here yet. Click “+ Add”.</p>'}
+    ${items.map((it, i) => `
+      <details class="item" data-i="${i}" ${openSet.has(i) ? 'open' : ''}>
+        <summary>
+          ${it.image ? `<img src="/site/${esc(it.image)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb-empty'}))">` : '<div class="thumb-empty"></div>'}
+          <span class="t"><b>${esc(it.name || '(no name)')}</b><span class="muted">${esc(it.category || '')}${it.price != null && it.price !== '' ? ' · $' + esc(it.price) + ' CAD' : ''}</span></span>
+          ${it.sold ? '<span class="tag sold">Sold</span>' : ''}${it.hidden ? '<span class="tag hidden">Hidden</span>' : ''}
+          ${kind === 'shop' && !it.stripeLink && !it.sold ? '<span class="tag">No Stripe link</span>' : ''}
+        </summary>
+        <div class="item-body">
+          ${s.fields.map(f => fieldHtml(kind, i, f, it[f.key])).join('')}
+          <div class="item-actions">
+            <button data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑ Move up</button>
+            <button data-act="down" data-i="${i}" ${i === items.length - 1 ? 'disabled' : ''}>↓ Move down</button>
+            <button class="danger" data-act="delete" data-i="${i}">Delete</button>
+          </div>
+        </div>
+      </details>`).join('')}`;
+  bindData(kind, box);
+}
+function fieldHtml(kind, i, f, v) {
+  const id = `${kind}-${i}-${f.key}`;
+  const warn = f.check ? f.check(v) : '';
+  const common = `id="${id}" data-i="${i}" data-key="${f.key}" data-type="${f.type || 'text'}"`;
+  let input;
+  if (f.type === 'textarea') input = `<textarea ${common}>${esc(v)}</textarea>`;
+  else if (f.type === 'check') return `<div class="field check"><input type="checkbox" ${common} ${v ? 'checked' : ''}><label for="${id}">${esc(f.label)}</label></div>`;
+  else if (f.type === 'select') input = `<select ${common}>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.type === 'page') input = `<select ${common}><option value="">(none)</option>${state.pages.filter(p => !p.redirect).map(p => `<option value="${esc(p.file)}" ${p.file === v ? 'selected' : ''}>${esc(p.file)}</option>`).join('')}</select>`;
+  else if (f.type === 'price') input = `<input type="number" min="0" step="1" ${common} value="${v == null ? '' : esc(v)}" placeholder="—">`;
+  else if (f.type === 'image') input = `<div class="row"><input ${common} value="${esc(v)}" placeholder="images/products/…jpg"><label class="upload"><input type="file" accept="image/*" data-upload="${id}" hidden><span role="button" tabindex="0" style="display:inline-block;white-space:nowrap;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer">Upload photo…</span></label></div>`;
+  else input = `<input ${common} value="${esc(v)}">`;
+  return `<div class="field ${f.wide ? 'wide' : ''}"><label for="${id}">${esc(f.label)}</label>${input}${f.help ? `<span class="help">${esc(f.help)}</span>` : ''}<span class="warn">${esc(warn)}</span></div>`;
+}
+function bindData(kind, box) {
+  const s = SCHEMAS[kind];
+  const markDirty = () => { store[kind + 'Dirty'] = true; $('[data-act="save"]', box).disabled = false; };
+  $$('[data-key]', box).forEach(inp => {
+    const update = () => {
+      const it = store[kind][inp.dataset.i], f = s.fields.find(x => x.key === inp.dataset.key);
+      let v = inp.type === 'checkbox' ? inp.checked : inp.value;
+      if (f.type === 'price') v = v === '' ? null : Number(v);
+      it[f.key] = v; markDirty();
+      const warnEl = inp.closest('.field').querySelector('.warn'); if (warnEl) warnEl.textContent = f.check ? f.check(v) : '';
+    };
+    inp.addEventListener('input', update); inp.addEventListener('change', () => { update(); if (inp.type === 'checkbox' || inp.dataset.type === 'image') renderData(kind); });
+  });
+  $$('[data-upload]', box).forEach(fileInp => {
+    fileInp.closest('label').querySelector('[role=button]').onkeydown = (e) => { if (e.key === 'Enter') fileInp.click(); };
+    fileInp.onchange = async () => {
+      const file = fileInp.files[0]; if (!file) return;
+      try {
+        const res = await fetch('/__api/upload?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+        const data = await res.json(); if (!res.ok) throw new Error(data.error);
+        const target = $('#' + fileInp.dataset.upload); target.value = data.path; target.dispatchEvent(new Event('change'));
+        toast('Uploaded ' + data.path); refreshGit();
+      } catch (err) { toast(err.message, 'bad'); }
+    };
+  });
+  $$('[data-act]', box).forEach(b => b.onclick = async (e) => {
+    const items = store[kind], i = Number(b.dataset.i), act = b.dataset.act;
+    if (act === 'add') { items.push(s.blank()); markDirty(); renderData(kind, items.length - 1); return; }
+    if (act === 'delete') { if (!confirm(`Delete “${items[i].name}”?`)) return; items.splice(i, 1); }
+    if (act === 'up') [items[i - 1], items[i]] = [items[i], items[i - 1]];
+    if (act === 'down') [items[i + 1], items[i]] = [items[i], items[i + 1]];
+    if (act === 'preview') { openPage(s.page, true); showTab('text'); return; }
+    if (act === 'save') {
+      const ids = items.map(x => x.id); const dup = ids.find((x, j) => ids.indexOf(x) !== j);
+      if (dup) return toast(`Two items share the id “${dup}”. Make them unique.`, 'bad');
+      try { await api('/__api/data/' + kind, { method: 'POST', body: JSON.stringify({ items }) }); store[kind + 'Dirty'] = false; toast('Saved ' + s.file); refreshGit(); }
+      catch (err) { return toast(err.message, 'bad'); }
+    }
+    if (act !== 'save') markDirty();
+    renderData(kind);
+  });
+}
+
+/* ---------- screenshots ---------- */
+$('#shoot').onclick = async () => {
+  const devices = $$('#shot-devices input[value]:checked').map(i => i.value);
+  if (!devices.length) return toast('Pick at least one screen size', 'bad');
+  const pages = $('#shot-current').checked ? [state.page] : [];
+  $('#shoot').disabled = true; $('#shot-status').textContent = 'Opening Chrome and visiting each page… this can take a minute.';
+  try {
+    const r = await api('/__api/screenshots', { method: 'POST', body: JSON.stringify({ devices, pages, fullPage: true }) });
+    const problems = r.shots.filter(s => s.errors.length).length;
+    $('#shot-status').textContent = `${r.shots.length} screenshots · ${problems ? problems + ' with problems (see red notes)' : 'no loading problems found'}`;
+    $('#shot-grid').innerHTML = r.shots.map(s => `
+      <div class="shot"><a href="${esc(s.src)}" target="_blank" rel="noopener"><img src="${esc(s.src)}" alt="${esc(s.file)} on ${esc(s.device)}" loading="lazy"></a>
+        <div><b>${esc(s.file)}</b> · ${esc(s.device)}${s.errors.map(x => `<div class="err">${esc(x)}</div>`).join('')}</div></div>`).join('');
+  } catch (err) { $('#shot-status').textContent = ''; toast(err.message, 'bad'); }
+  $('#shoot').disabled = false;
+};
+
+/* ---------- git status ---------- */
+async function refreshGit() {
+  try {
+    const g = await api('/__api/git');
+    if (!g.available) return $('#git-status').textContent = 'Not a git folder';
+    $('#git-status').innerHTML = g.files.length
+      ? `<span class="badge" style="background:var(--brass)">${g.files.length}</span> file${g.files.length > 1 ? 's' : ''} changed since the last commit: <span title="${esc(g.files.map(f => f.file).join('\n'))}">${esc(g.files.slice(0, 4).map(f => f.file).join(', '))}${g.files.length > 4 ? '…' : ''}</span>`
+      : 'Everything is committed';
+  } catch { $('#git-status').textContent = ''; }
+}
+
+addEventListener('beforeunload', (e) => { if (state.dirty || store.shopDirty || store.productsDirty) { e.preventDefault(); e.returnValue = ''; } });
+setDevice(state.device);
+loadPages();
+refreshGit(); setInterval(refreshGit, 15000);
+</script>
+</body>
+</html>

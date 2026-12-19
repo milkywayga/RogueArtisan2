@@ -269,7 +269,9 @@ code{color:var(--sage)}
 .local-search-copy a{color:var(--bone);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
 .local-search-copy a:hover{color:var(--brass)}
 
-/* Shop page: holds the Stripe/Square embed */
-.shop-embed{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
-.shop-embed .shop-pending{grid-column:1/-1}
-.shop-item{display:flex;justify-content:center;padding:18px;border:1px solid rgba(233,226,210,.12);border-radius:14px;background:rgba(233,226,210,.03)}
+/* Shop page: ready-to-ship cards with Stripe Buy now links */
+.shop-card:hover{transform:none}
+.shop-card .product-card-copy .btn{margin-top:auto}
+.shop-sold{position:absolute;top:14px;left:14px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(11,16,14,.82);border:1px solid var(--line);color:var(--bone);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.shop-card.is-sold .product-card-media>img{filter:grayscale(.6) brightness(.7)}
+.shop-card .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}

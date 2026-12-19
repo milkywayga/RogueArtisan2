@@ -15,22 +15,8 @@
 <main>
 <section class="page-hero"><div class="container"><div class="eyebrow">Ready to ship · Shop</div><h1>Finished pieces, ready for you.</h1><p>Pieces that are made and ready to send. Checkout is handled securely by our payment provider. Prices are in CAD.</p><p>Looking for something made to order? Browse the <a href="catalogue.html">catalogue</a> or <a href="commissions.html">start a commission</a>.</p></div></section>
 <section class="section"><div class="container">
-<div class="shop-embed" data-shop-embed>
-<!--
-  PASTE YOUR STRIPE OR SQUARE EMBED CODE BELOW THIS COMMENT, replacing the "shop-pending" block.
-
-  Stripe Buy Button (Stripe Dashboard → Payment Links → pick a link → "Buy button"):
-    <script async src="https://js.stripe.com/v3/buy-button.js"></script>
-    <stripe-buy-button buy-button-id="buy_btn_..." publishable-key="pk_live_..."></stripe-buy-button>
-  The publishable key (pk_...) is safe to put on a public page. NEVER paste a secret key (sk_...).
-
-  Square (Square Dashboard → Online Checkout → create a link → "Add to site" / embed code):
-    paste the HTML snippet Square gives you.
-
-  Several products: paste one button per product, each inside its own <div class="shop-item">…</div>.
--->
-<div class="shop-pending notice">The shop is opening soon. In the meantime, every piece in the <a href="catalogue.html">catalogue</a> can be ordered by <a href="commissions.html">commission</a>.</div>
-</div>
+<div class="product-grid" data-shop-grid></div>
+<div class="notice" data-shop-empty hidden>The shop is opening soon. In the meantime, every piece in the <a href="catalogue.html">catalogue</a> can be ordered by <a href="commissions.html">commission</a>.</div>
 </div></section>
 </main>
-<footer class="footer"><div class="container footer-row"><div><strong>Rogue Artisan</strong><div class="small">Handmade leatherwork, Pacific Northwest inspired.</div></div><div class="small">© 2026 Rogue Artisan | Leathercraft by Gord</div></div></footer><script src="products.js"></script><script src="script.js"></script></body></html>
+<footer class="footer"><div class="container footer-row"><div><strong>Rogue Artisan</strong><div class="small">Handmade leatherwork, Pacific Northwest inspired.</div></div><div class="small">© 2026 Rogue Artisan | Leathercraft by Gord</div></div></footer><script src="products.js"></script><script src="shop-items.js"></script><script src="script.js"></script></body></html>

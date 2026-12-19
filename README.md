@@ -1,5 +1,33 @@
 # Rogue Artisan — GitHub Pages site
 
+## Quick start: edit the site on your computer
+
+You need **Git** (or GitHub Desktop) and **Node.js 18 or newer** (https://nodejs.org, the LTS installer). Nothing else to install.
+
+```bash
+git clone https://github.com/milkywayga/RogueArtisan2.git
+cd RogueArtisan2
+npm run dev
+```
+
+Open **http://localhost:4000**. The editor has four tabs:
+
+| Tab | What it does |
+|---|---|
+| **Page text** | Pick a page on the left, then click any text on it to change it. Enter (or clicking away) finishes a change; Esc undoes it. Changed text turns green; **Save changes** writes it into the page file. Switch to **Browse** to click links and the menu normally. **Desktop / Laptop / Tablet / Phone** resize the preview. Blue-highlighted text comes from the data files: the hint takes you to the right tab. |
+| **Shop items** | Ready-to-ship pieces on the Shop page (`shop-items.js`): name, price, photo upload, description, **Stripe Payment Link**, Sold and Hidden switches. |
+| **Catalogue** | Commission designs on the Catalogue page (`products.js`): name, label, filter, starting price, photo, summary. |
+| **Chrome screenshots** | Opens every page in Chrome at desktop/tablet/phone sizes, saves full-page screenshots and lists anything that failed to load. One-time setup: `npm run setup-screenshots` (uses your installed Google Chrome if it finds one, otherwise a downloaded Chromium). |
+
+The editor saves straight into the site files. Nothing is live until you commit and push to GitHub (the footer shows which files changed). The editor itself (`tools/editor/`) is only used on your computer; the live site never loads it.
+
+**Publishing:** pushing to `main` publishes to GitHub Pages within about a minute. To try changes out first, work on a branch, check them in the editor, then merge into `main`.
+
+## Shop vs Catalogue
+
+- **Shop** (`shop.html`, data in `shop-items.js`): finished pieces, each with a Stripe **Buy now** button. In Stripe: Dashboard → Payment Links → Create → add the product and price → copy the `https://buy.stripe.com/…` link into the item's Stripe Payment Link field. When a piece sells, tick **Sold** (or deactivate the link in Stripe as well). With no items, the Shop shows an "opening soon" note.
+- **Catalogue** (`catalogue.html`, data in `products.js`): made-to-order designs, ordered through the commission form.
+
 A static three-page leathercraft portfolio built with plain HTML, CSS, and JavaScript.
 
 ## Files

@@ -1,0 +1,10 @@
+{
+  "name": "rogue-artisan-site",
+  "private": true,
+  "description": "Rogue Artisan website (static, published by GitHub Pages) with a local editor.",
+  "scripts": {
+    "dev": "node tools/editor/server.js",
+    "setup-screenshots": "npm install --no-save playwright && npx playwright install chromium"
+  },
+  "engines": { "node": ">=18" }
+}

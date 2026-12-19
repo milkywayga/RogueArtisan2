@@ -164,3 +164,43 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
 function escapeProductText(value){
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
+
+
+// Shop page: ready-to-ship pieces from shop-items.js, each with a Stripe Payment Link.
+(function renderShop(){
+  const grid = document.querySelector('[data-shop-grid]');
+  if(!grid) return;
+  const items = (window.ROGUE_SHOP_ITEMS || []).filter(item => !item.hidden);
+  const empty = document.querySelector('[data-shop-empty]');
+  if(!items.length){
+    grid.hidden = true;
+    if(empty) empty.hidden = false;
+    return;
+  }
+  const price = item => item.price == null || item.price === '' ? '' : `$${item.price} CAD`;
+  grid.innerHTML = items.map(item => {
+    const name = escapeProductText(item.name || 'Untitled piece');
+    let button;
+    if(item.sold){
+      button = `<span class="btn btn-secondary" aria-disabled="true">Sold</span>`;
+    } else if(item.stripeLink){
+      button = `<a class="btn btn-primary" href="${escapeProductText(item.stripeLink)}" rel="noopener">Buy now</a>`;
+    } else {
+      button = `<a class="btn btn-secondary" href="commissions.html?product=${encodeURIComponent(item.name || '')}">Ask about this piece</a>`;
+    }
+    return `
+      <article class="product-card shop-card${item.sold ? ' is-sold' : ''}">
+        <div class="product-card-media ${item.image ? '' : 'is-placeholder'}">
+          ${item.sold ? '<span class="shop-sold">Sold</span>' : ''}
+          ${item.image ? `<img src="${escapeProductText(item.image)}" alt="${name}" loading="lazy" onerror="this.remove();this.parentElement.classList.add('is-placeholder')">` : ''}
+          <div class="product-placeholder"><span>${escapeProductText(item.category || 'Ready to ship')}</span></div>
+        </div>
+        <div class="product-card-copy">
+          <span class="eyebrow">${escapeProductText([item.category || 'Ready to ship', price(item)].filter(Boolean).join(' · '))}</span>
+          <h3>${name}</h3>
+          <p>${escapeProductText(item.summary || '')}</p>
+          ${button}
+        </div>
+      </article>`;
+  }).join('');
+})();
