@@ -36,8 +36,8 @@ const TYPES = {
 const TAG_RE = /<!--[\s\S]*?-->|<![^>]*>|<\/?[a-zA-Z][\w:-]*(?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*\s*\/?>/g;
 const RAW = new Set(['script', 'style', 'textarea', 'title', 'svg', 'select', 'noscript', 'template']);
 
-function textRuns(html) {
-  const runs = [];
+function scan(html) {
+  const runs = [], imgs = [];
   let last = 0, inBody = false, rawUntil = null, m;
   TAG_RE.lastIndex = 0;
   const handleText = (start, end) => {
@@ -58,22 +58,38 @@ function textRuns(html) {
     const name = nm[2].toLowerCase();
     if (rawUntil) { if (closing && name === rawUntil) rawUntil = null; continue; }
     if (name === 'body') { inBody = !closing; continue; }
+    // <img> tags in the body: numbered so a photo can be dropped onto one and replace its src.
+    if (name === 'img' && inBody && !closing) imgs.push({ start: m.index, end: TAG_RE.lastIndex });
     if (!closing && RAW.has(name) && !tag.endsWith('/>')) rawUntil = name;
   }
   handleText(last, html.length);
-  return runs;
+  return { runs, imgs };
+}
+const textRuns = (html) => scan(html).runs;
+
+/* Read or set one attribute inside a single tag's source text. */
+const ATTR_RE = (name) => new RegExp(`(\\s${name}\\s*=\\s*)("[^"]*"|'[^']*'|[^\\s"'>]+)`, 'i');
+function getAttr(tag, name) {
+  const m = ATTR_RE(name).exec(tag);
+  return m ? m[2].replace(/^["']|["']$/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&') : null;
+}
+function setAttr(tag, name, value) {
+  const v = '"' + String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"';
+  if (ATTR_RE(name).test(tag)) return tag.replace(ATTR_RE(name), (_, pre) => pre + v);
+  return tag.replace(/\s*\/?>$/, (end) => ` ${name}=${v}${end}`);
 }
 
 const hashOf = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 const escapeText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
 
 function editableHtml(html) {
-  const runs = textRuns(html);
+  const { runs, imgs } = scan(html);
+  const inserts = [];
+  runs.forEach((r, i) => { inserts.push({ at: r.start, text: `<ra-t data-ra="${i}">` }, { at: r.end, text: '</ra-t>' }); });
+  imgs.forEach((t, i) => inserts.push({ at: t.start + 4, text: ` data-ra-img="${i}"` }));
+  inserts.sort((a, b) => a.at - b.at);
   let out = '', pos = 0;
-  runs.forEach((r, i) => {
-    out += html.slice(pos, r.start) + `<ra-t data-ra="${i}">` + html.slice(r.start, r.end) + '</ra-t>';
-    pos = r.end;
-  });
+  for (const ins of inserts) { out += html.slice(pos, ins.at) + ins.text; pos = ins.at; }
   out += html.slice(pos);
   const inject = `<script>window.__RA_HASH=${JSON.stringify(hashOf(html))};</script><script src="/__editor/inject.js"></script>`;
   return out.includes('</body>') ? out.replace(/<\/body>(?![\s\S]*<\/body>)/i, inject + '</body>') : out + inject;
@@ -123,6 +139,22 @@ function writeData(kind, items) {
   if (!Array.isArray(items)) throw httpError(400, 'Expected a list');
   const { head, tail } = readData(kind);
   fs.writeFileSync(path.join(ROOT, DATA[kind].file), head + JSON.stringify(items, null, 2) + tail);
+}
+
+/* Save an uploaded photo under images/..., never overwriting an existing file. Returns the site path. */
+function saveImage(buf, originalName, folder) {
+  const original = originalName || 'photo.jpg';
+  const ext = (path.extname(original).toLowerCase().match(/^\.(jpe?g|png|webp|gif|avif)$/) || [])[0];
+  if (!ext) throw httpError(400, 'Use a JPG, PNG, WebP or GIF photo');
+  const rel = path.posix.normalize(folder || 'images/products');
+  if (!/^images(\/|$)/.test(rel) || rel.includes('..')) throw httpError(400, 'Bad folder');
+  const dir = path.join(ROOT, rel);
+  fs.mkdirSync(dir, { recursive: true });
+  const base = path.basename(original, path.extname(original)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'photo';
+  let name = base + ext, n = 2;
+  while (fs.existsSync(path.join(dir, name))) name = `${base}-${n++}${ext}`;
+  fs.writeFileSync(path.join(dir, name), buf);
+  return `${rel}/${name}`;
 }
 
 /* ---------- screenshots (the Chrome visualizer) ---------- */
@@ -245,17 +277,46 @@ const server = http.createServer(async (req, res) => {
     if (dm && req.method === 'GET') return send(res, 200, { items: readData(dm[1]).items });
     if (dm && req.method === 'POST') { writeData(dm[1], (await readJson(req)).items); return send(res, 200, { ok: true }); }
 
+    if (p === '/__api/image' && req.method === 'POST') {
+      // A photo dropped onto the page in the editor. Either an <img> in a page file (target=page)
+      // or a Catalogue / Shop card (target=products|shop), whose photo lives in the data file.
+      const q = url.searchParams;
+      const target = q.get('target') || 'page';
+      const body = await readBody(req);
+      if (!body.length) throw httpError(400, 'Empty file');
+      if (target === 'page') {
+        const file = q.get('file');
+        const full = htmlPageFile(file);
+        const html = fs.readFileSync(full, 'utf8');
+        if (q.get('hash') !== hashOf(html)) throw httpError(409, `${file} changed on disk since it was opened. Reload the page and drop the photo again.`);
+        const { imgs } = scan(html);
+        const indices = (q.get('i') || '').split(',').map(Number);
+        if (!indices.length || indices.some(i => !imgs[i])) throw httpError(400, 'That image was not found in the page; reload and retry.');
+        const firstSrc = getAttr(html.slice(imgs[indices[0]].start, imgs[indices[0]].end), 'src') || '';
+        const folder = /^images\//.test(firstSrc) && !/^[a-z]+:/i.test(firstSrc) ? path.posix.dirname(firstSrc) : 'images/products';
+        const saved = saveImage(body, q.get('name'), folder);
+        const alt = q.get('alt');
+        let out = html;
+        for (const i of [...indices].sort((a, b) => imgs[b].start - imgs[a].start)) {
+          let tag = out.slice(imgs[i].start, imgs[i].end);
+          tag = setAttr(tag, 'src', saved);
+          if (alt != null && getAttr(tag, 'alt') !== null && getAttr(tag, 'alt') !== '') tag = setAttr(tag, 'alt', alt);
+          out = out.slice(0, imgs[i].start) + tag + out.slice(imgs[i].end);
+        }
+        fs.writeFileSync(full, out);
+        return send(res, 200, { ok: true, path: saved, hash: hashOf(out) });
+      }
+      if (!DATA[target]) throw httpError(400, 'Unknown target');
+      const { items } = readData(target);
+      const item = items.find(x => String(x.id) === q.get('id'));
+      if (!item) throw httpError(404, 'That item was not found in ' + DATA[target].file);
+      item.image = saveImage(body, q.get('name'), 'images/products');
+      writeData(target, items);
+      return send(res, 200, { ok: true, path: item.image });
+    }
+
     if (p === '/__api/upload' && req.method === 'POST') {
-      const original = url.searchParams.get('name') || 'photo.jpg';
-      const ext = (path.extname(original).toLowerCase().match(/^\.(jpe?g|png|webp|gif)$/) || [])[0];
-      if (!ext) throw httpError(400, 'Use a JPG, PNG, WebP or GIF image');
-      const base = path.basename(original, path.extname(original)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'photo';
-      const dir = path.join(ROOT, 'images', 'products');
-      fs.mkdirSync(dir, { recursive: true });
-      let name = base + ext, n = 2;
-      while (fs.existsSync(path.join(dir, name))) name = `${base}-${n++}${ext}`;
-      fs.writeFileSync(path.join(dir, name), await readBody(req));
-      return send(res, 200, { ok: true, path: `images/products/${name}` });
+      return send(res, 200, { ok: true, path: saveImage(await readBody(req), url.searchParams.get('name'), 'images/products') });
     }
 
     if (p === '/__api/screenshots' && req.method === 'POST') {
@@ -276,4 +337,4 @@ if (require.main === module) {
     console.log(`\n  Rogue Artisan editor:  http://localhost:${PORT}\n  Site preview:          http://localhost:${PORT}/site/\n\n  Edits are saved straight into the files in ${ROOT}\n  Press Ctrl+C to stop.\n`);
   });
 }
-module.exports = { textRuns, editableHtml, hashOf };
+module.exports = { scan, textRuns, editableHtml, hashOf, setAttr, getAttr };

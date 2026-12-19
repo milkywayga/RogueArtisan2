@@ -134,9 +134,9 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
         ? products
         : products.filter(product => product.filterGroup === selectedGroup);
       grid.innerHTML = visibleProducts.map(product => `
-        <a class="product-card" href="${product.page}">
+        <a class="product-card" href="${product.page}" data-product-id="${escapeProductText(product.id)}">
           <div class="product-card-media ${product.image ? '' : 'is-placeholder'}">
-            ${product.image ? `<img src="${escapeProductText(product.image)}" alt="${escapeProductText(product.name)}" loading="lazy" onerror="this.remove();this.parentElement.classList.add('is-placeholder')">` : ''}
+            ${product.image ? `<img src="${escapeProductText(product.image)}" alt="${escapeProductText(product.name)}" loading="lazy" onerror="this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}
             <div class="product-placeholder"><span>${escapeProductText(product.category)}</span></div>
           </div>
           <div class="product-card-copy">
@@ -189,10 +189,10 @@ function escapeProductText(value){
       button = `<a class="btn btn-secondary" href="commissions.html?product=${encodeURIComponent(item.name || '')}">Ask about this piece</a>`;
     }
     return `
-      <article class="product-card shop-card${item.sold ? ' is-sold' : ''}">
+      <article class="product-card shop-card${item.sold ? ' is-sold' : ''}" data-shop-id="${escapeProductText(item.id || '')}">
         <div class="product-card-media ${item.image ? '' : 'is-placeholder'}">
           ${item.sold ? '<span class="shop-sold">Sold</span>' : ''}
-          ${item.image ? `<img src="${escapeProductText(item.image)}" alt="${name}" loading="lazy" onerror="this.remove();this.parentElement.classList.add('is-placeholder')">` : ''}
+          ${item.image ? `<img src="${escapeProductText(item.image)}" alt="${name}" loading="lazy" onerror="this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}
           <div class="product-placeholder"><span>${escapeProductText(item.category || 'Ready to ship')}</span></div>
         </div>
         <div class="product-card-copy">
