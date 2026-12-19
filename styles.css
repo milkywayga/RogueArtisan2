@@ -268,3 +268,8 @@ code{color:var(--sage)}
 .local-search-copy p,.section-tight p{max-width:820px;color:var(--muted)}
 .local-search-copy a{color:var(--bone);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
 .local-search-copy a:hover{color:var(--brass)}
+
+/* Shop page: holds the Stripe/Square embed */
+.shop-embed{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.shop-embed .shop-pending{grid-column:1/-1}
+.shop-item{display:flex;justify-content:center;padding:18px;border:1px solid rgba(233,226,210,.12);border-radius:14px;background:rgba(233,226,210,.03)}
