@@ -174,21 +174,3 @@ function escapeProductText(value){
       </article>`;
   }).join('');
 })();
-
-
-// Home page Instagram feed. Uses a Behold (behold.so) widget once data-behold-feed-id is filled in;
-// until then (or if it cannot load) the "Follow on Instagram" panel stays.
-(function instagramFeed(){
-  const feed = document.querySelector('[data-instagram-feed]');
-  if(!feed) return;
-  const id = (feed.dataset.beholdFeedId || '').trim();
-  if(!id) return;
-  const widget = document.createElement('behold-widget');
-  widget.setAttribute('feed-id', id);
-  feed.prepend(widget);
-  const script = document.createElement('script');
-  script.type = 'module';
-  script.src = 'https://w.behold.so/widget.js';
-  script.onload = () => { const fallback = feed.querySelector('[data-instagram-fallback]'); if(fallback) fallback.hidden = true; };
-  document.head.appendChild(script);
-})();

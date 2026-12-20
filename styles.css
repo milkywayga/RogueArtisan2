@@ -258,11 +258,3 @@ code{color:var(--sage)}
 .shop-sold{position:absolute;top:14px;left:14px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(11,16,14,.82);border:1px solid var(--line);color:var(--bone);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
 .shop-card.is-sold .product-card-media>img{filter:grayscale(.6) brightness(.7)}
 .shop-card .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
-
-/* Home page Instagram feed (Behold widget, with a follow panel until it is set up) */
-.instagram-feed{min-height:120px}
-.instagram-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:56px 24px;text-align:center;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 30%,#1c3326 0%,#0e1713 70%);transition:border-color .25s}
-.instagram-fallback:hover{border-color:rgba(185,149,91,.55)}
-.instagram-fallback strong{font-family:inherit;font-size:clamp(1.6rem,3vw,2.4rem);color:var(--bone)}
-.instagram-fallback span:last-child{color:var(--muted)}
-.instagram-follow{display:flex;justify-content:center;margin-top:28px}
