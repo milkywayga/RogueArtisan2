@@ -123,22 +123,6 @@ textarea{min-height:150px;resize:vertical}
 .gallery-item img{width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .5s}
 .gallery-item:hover img{transform:scale(1.025)}
 .gallery-caption{position:absolute;left:0;right:0;bottom:0;padding:40px 22px 20px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
-.slideshow{
-  position:relative;background:#080c09;border:1px solid var(--line);border-radius:22px;overflow:hidden
-}
-.slide{display:none;position:relative}
-.slide.active{display:block}
-.slide img{width:100%;height:min(70vh,720px);object-fit:contain;background:#070a08}
-.slide-info{position:absolute;left:0;right:0;bottom:0;padding:70px 30px 28px;background:linear-gradient(transparent,rgba(0,0,0,.9))}
-.slide-info p{color:#c5cbc3;max-width:650px;margin:0}
-.slide-controls{position:absolute;z-index:2;left:18px;right:18px;top:50%;display:flex;justify-content:space-between;transform:translateY(-50%);pointer-events:none}
-.slide-btn{
-  pointer-events:auto;width:46px;height:46px;border-radius:50%;border:1px solid rgba(233,226,210,.35);
-  background:rgba(8,12,9,.65);color:var(--bone);cursor:pointer;font-size:1.2rem
-}
-.dots{display:flex;justify-content:center;gap:8px;padding:18px}
-.dot{width:7px;height:7px;border-radius:50%;border:0;background:#566057;cursor:pointer}
-.dot.active{background:var(--bone)}
 .footer{padding:55px 0 35px;border-top:1px solid var(--line);color:var(--muted)}
 .footer-row{display:flex;justify-content:space-between;gap:20px;align-items:center}
 .small{font-size:.82rem}
@@ -164,7 +148,6 @@ textarea{min-height:150px;resize:vertical}
   .section-head p{margin-top:14px}
   .form-grid{grid-template-columns:1fr}
   .footer-row{flex-direction:column;align-items:flex-start}
-  .slide img{height:55vh}
 }
 
 .featured-heading{align-items:end}
@@ -275,3 +258,11 @@ code{color:var(--sage)}
 .shop-sold{position:absolute;top:14px;left:14px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(11,16,14,.82);border:1px solid var(--line);color:var(--bone);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
 .shop-card.is-sold .product-card-media>img{filter:grayscale(.6) brightness(.7)}
 .shop-card .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+
+/* Home page Instagram feed (Behold widget, with a follow panel until it is set up) */
+.instagram-feed{min-height:120px}
+.instagram-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:56px 24px;text-align:center;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 30%,#1c3326 0%,#0e1713 70%);transition:border-color .25s}
+.instagram-fallback:hover{border-color:rgba(185,149,91,.55)}
+.instagram-fallback strong{font-family:inherit;font-size:clamp(1.6rem,3vw,2.4rem);color:var(--bone)}
+.instagram-fallback span:last-child{color:var(--muted)}
+.instagram-follow{display:flex;justify-content:center;margin-top:28px}

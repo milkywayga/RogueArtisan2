@@ -3,36 +3,6 @@ const menu = document.querySelector(".menu");
 const links = document.querySelector(".nav-links");
 if (menu) menu.addEventListener("click", () => links.classList.toggle("open"));
 
-const slides = [...document.querySelectorAll(".slide")];
-const dots = [...document.querySelectorAll(".dot")];
-let current = 0;
-
-function showSlide(index){
-  if(!slides.length) return;
-  current = (index + slides.length) % slides.length;
-  slides.forEach((s,i)=>s.classList.toggle("active",i===current));
-  dots.forEach((d,i)=>d.classList.toggle("active",i===current));
-}
-document.querySelector(".prev")?.addEventListener("click",()=>showSlide(current-1));
-document.querySelector(".next")?.addEventListener("click",()=>showSlide(current+1));
-dots.forEach((d,i)=>d.addEventListener("click",()=>showSlide(i)));
-
-document.addEventListener("keydown",(e)=>{
-  if(!slides.length) return;
-  if(e.key==="ArrowLeft") showSlide(current-1);
-  if(e.key==="ArrowRight") showSlide(current+1);
-});
-
-let touchX = null;
-const slideshow = document.querySelector(".slideshow");
-slideshow?.addEventListener("touchstart", e => touchX = e.changedTouches[0].screenX, {passive:true});
-slideshow?.addEventListener("touchend", e => {
-  if(touchX===null) return;
-  const dx = e.changedTouches[0].screenX-touchX;
-  if(Math.abs(dx)>45) showSlide(current + (dx<0 ? 1 : -1));
-  touchX=null;
-}, {passive:true});
-
 // GitHub Pages is static, so this form prepares an email in the visitor's mail app.
 // Replace the address below with your actual email.
 const form = document.querySelector("#commission-form");
@@ -203,4 +173,22 @@ function escapeProductText(value){
         </div>
       </article>`;
   }).join('');
+})();
+
+
+// Home page Instagram feed. Uses a Behold (behold.so) widget once data-behold-feed-id is filled in;
+// until then (or if it cannot load) the "Follow on Instagram" panel stays.
+(function instagramFeed(){
+  const feed = document.querySelector('[data-instagram-feed]');
+  if(!feed) return;
+  const id = (feed.dataset.beholdFeedId || '').trim();
+  if(!id) return;
+  const widget = document.createElement('behold-widget');
+  widget.setAttribute('feed-id', id);
+  feed.prepend(widget);
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = 'https://w.behold.so/widget.js';
+  script.onload = () => { const fallback = feed.querySelector('[data-instagram-fallback]'); if(fallback) fallback.hidden = true; };
+  document.head.appendChild(script);
 })();
