@@ -64,6 +64,7 @@ button,input,textarea,select{font:inherit}
              linear-gradient(0deg,rgba(6,11,8,.94) 0%,rgba(6,11,8,.1) 62%);
 }
 .hero-content{position:relative;z-index:1;padding:170px 0 92px;max-width:720px}
+.hero-content h1{font-size:clamp(2.7rem,5.6vw,5.2rem);letter-spacing:-.035em}
 .eyebrow{color:var(--brass);text-transform:uppercase;letter-spacing:.2em;font-size:.72rem;font-weight:700}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.08;margin:0 0 18px}
 h1{font-size:clamp(3.4rem,8vw,7rem);letter-spacing:-.045em}

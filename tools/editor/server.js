@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
+const { applyProductsToPages } = require('./seo');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const EDITOR_DIR = __dirname;
@@ -385,7 +386,7 @@ const server = http.createServer(async (req, res) => {
     if (dm && req.method === 'POST') {
       const body = await readJson(req);
       if (body.hash && body.hash !== dataHash(dm[1])) throw httpError(409, `${DATA[dm[1]].file} was updated (by Claude or another window) since you opened it. Your unsaved changes here would overwrite that. Reload this tab and make them again.`);
-      writeData(dm[1], body.items); syncSoon();
+      writeData(dm[1], body.items); if (dm[1] === 'products') applyProductsToPages(ROOT); syncSoon();
       return send(res, 200, { ok: true, hash: dataHash(dm[1]) });
     }
 
@@ -423,7 +424,7 @@ const server = http.createServer(async (req, res) => {
       const item = items.find(x => String(x.id) === q.get('id'));
       if (!item) throw httpError(404, 'That item was not found in ' + DATA[target].file);
       item.image = saveImage(body, q.get('name'), 'images/products');
-      writeData(target, items); syncSoon();
+      writeData(target, items); if (target === 'products') applyProductsToPages(ROOT); syncSoon();
       return send(res, 200, { ok: true, path: item.image });
     }
 

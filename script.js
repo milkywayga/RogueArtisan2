@@ -85,7 +85,6 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
       document.querySelectorAll('[data-product-price-prefix]').forEach(el => el.textContent = product.price == null ? '' : '$');
       document.querySelectorAll('[data-product-price-suffix]').forEach(el => el.textContent = product.price == null ? '' : ' CAD');
       document.querySelectorAll('[data-product-summary]').forEach(el => el.textContent = product.summary);
-      document.title = `${product.name} · Rogue Artisan`;
       document.querySelectorAll('a[href*="commissions.html?product="]').forEach(link => {
         link.href = `commissions.html?product=${encodeURIComponent(product.name)}`;
       });

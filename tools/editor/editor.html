@@ -406,7 +406,8 @@ function bindData(kind, box) {
     fileInp.onchange = async () => {
       const file = fileInp.files[0]; if (!file) return;
       try {
-        const res = await fetch('/__api/upload?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+        const prepared = await shrinkPhoto(file);
+        const res = await fetch('/__api/upload?name=' + encodeURIComponent(prepared.name), { method: 'POST', body: prepared.blob });
         const data = await res.json(); if (!res.ok) throw new Error(data.error);
         const target = $('#' + fileInp.dataset.upload); target.value = data.path; target.dispatchEvent(new Event('change'));
         toast('Uploaded ' + data.path); refreshGit();
@@ -429,6 +430,22 @@ function bindData(kind, box) {
     if (act !== 'save') markDirty();
     renderData(kind);
   });
+}
+
+// Large JPG/WebP photos are shrunk to at most 2000px on the long side before upload (same as drag-and-drop).
+async function shrinkPhoto(file) {
+  const name = file.name.replace(/\.jpeg$/i, '.jpg');
+  if (!/^image\/(jpeg|webp)$/.test(file.type)) return { blob: file, name };
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 900 * 1024) return { blob: file, name };
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, file.type === 'image/webp' ? 'image/webp' : 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? { blob, name } : { blob: file, name };
+  } catch { return { blob: file, name }; }
 }
 
 /* ---------- screenshots ---------- */
