@@ -27,6 +27,10 @@ Syncing sends your edits to the branch on GitHub, not to the live site: the live
 
 **Publishing:** pushing to `main` publishes to GitHub Pages within about a minute. To try changes out first, work on a branch, check them in the editor, then merge into `main`.
 
+## Commission status banner
+
+The note at the top of the Commissions page says whether commissions are open. To change it: editor → **Page text** → Commissions → click the banner text, type the new message, **Save changes**. For example: "Commissions are closed until March. The catalogue and shop are still open."
+
 ## Shop vs Catalogue
 
 - **Shop** (`shop.html`, data in `shop-items.js`): finished pieces, each with a Stripe **Buy now** button. In Stripe: Dashboard → Payment Links → Create → add the product and price → copy the `https://buy.stripe.com/…` link into the item's Stripe Payment Link field. When a piece sells, tick **Sold** (or deactivate the link in Stripe as well). With no items, the Shop shows an "opening soon" note.

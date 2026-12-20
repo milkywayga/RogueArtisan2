@@ -259,3 +259,6 @@ code{color:var(--sage)}
 .shop-sold{position:absolute;top:14px;left:14px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(11,16,14,.82);border:1px solid var(--line);color:var(--bone);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
 .shop-card.is-sold .product-card-media>img{filter:grayscale(.6) brightness(.7)}
 .shop-card .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+
+/* Commissions page: open/closed status banner */
+.commission-status{margin-top:28px;max-width:760px}
