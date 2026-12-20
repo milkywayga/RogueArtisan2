@@ -31,7 +31,7 @@ window.ROGUE_PRODUCTS = [
     "filterGroup": "Wallets",
     "price": null,
     "page": "warden-bifold.html",
-    "image": "images/work-wallet-back.jpg",
+    "image": "images/products/5-20260814-172547-2.jpg",
     "summary": "A purposeful bifold design with the durable, understated character of the Warden collection."
   },
   {
@@ -51,7 +51,7 @@ window.ROGUE_PRODUCTS = [
     "filterGroup": "Small Goods",
     "price": 40,
     "page": "catch-all-trays.html",
-    "image": "images/products/trays-1.jpg",
+    "image": "images/products/engraved-tray.jpg",
     "summary": "Handmade catch-all trays for keeping everyday carry, keys and small essentials in one place."
   },
   {
