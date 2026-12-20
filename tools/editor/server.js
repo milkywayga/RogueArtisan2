@@ -232,6 +232,91 @@ function gitStatus() {
   }));
 }
 
+
+/* ---------- GitHub sync ----------
+   Keeps this folder and GitHub in step, both ways, so edits made here and changes Claude pushes meet:
+   1. anything saved in the editor is committed,
+   2. new commits on GitHub are merged in (the preview then reloads),
+   3. local commits are pushed.
+   If both sides changed the same lines, the merge is undone, your edits are pushed to a separate
+   branch (editor-conflict-...) so nothing is lost, and auto-sync pauses until you press Sync now.
+   Turn it off with:  set RA_SYNC=0  (PowerShell: $env:RA_SYNC=0) before npm run dev. */
+const SYNC_EVERY_MS = 20000;
+const sync = {
+  enabled: process.env.RA_SYNC !== '0', paused: false, busy: false,
+  state: 'starting', message: 'Connecting to GitHub…', last: null, version: 0, pulled: [], branch: null,
+};
+function git(args) {
+  return new Promise(resolve => execFile('git', args, { cwd: ROOT, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, maxBuffer: 20 * 1024 * 1024 },
+    (err, out, errOut) => resolve({ code: err ? (err.code || 1) : 0, out: String(out || ''), err: String(errOut || (err && err.message) || '') })));
+}
+let identity = null;
+async function commitArgs() {
+  if (identity === null) {
+    const email = (await git(['config', 'user.email'])).out.trim();
+    identity = email ? [] : ['-c', 'user.name=Rogue Artisan editor', '-c', 'user.email=editor@rogueartisan.local'];
+  }
+  return identity;
+}
+const setSync = (state, message) => { sync.state = state; sync.message = message; sync.last = new Date().toISOString(); };
+const firstLine = (t) => (t.trim().split('\n').filter(l => !/^hint:/.test(l)).pop() || '').slice(0, 200);
+
+async function syncOnce(manual) {
+  if (sync.busy || (!manual && (!sync.enabled || sync.paused))) return;
+  sync.busy = true;
+  if (manual) sync.paused = false;
+  try {
+    const branch = (await git(['rev-parse', '--abbrev-ref', 'HEAD'])).out.trim();
+    sync.branch = branch;
+    if (!branch || branch === 'HEAD') return setSync('off', 'Not on a branch; sync is off.');
+    if ((await git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])).code) return setSync('off', `Branch ${branch} is not linked to GitHub; sync is off.`);
+
+    // 1. Commit what was saved in the editor.
+    const status = (await git(['status', '--porcelain'])).out.split('\n').filter(Boolean);
+    if (status.length) {
+      const files = status.map(l => l.slice(3).replace(/^"|"$/g, '')).filter(Boolean);
+      await git(['add', '-A']);
+      const msg = `Editor: update ${files.slice(0, 4).join(', ')}${files.length > 4 ? ` and ${files.length - 4} more` : ''}`;
+      const c = await git([...(await commitArgs()), 'commit', '-q', '-m', msg]);
+      if (c.code) return setSync('error', 'Could not commit: ' + firstLine(c.err || c.out));
+    }
+
+    // 2. Bring in what is new on GitHub.
+    const f = await git(['fetch', '--quiet', 'origin', branch]);
+    if (f.code) return setSync('offline', 'Could not reach GitHub: ' + firstLine(f.err));
+    const counts = (await git(['rev-list', '--left-right', '--count', '@{u}...HEAD'])).out.trim().split(/\s+/).map(Number);
+    let [behind, ahead] = counts;
+    if (behind) {
+      const before = (await git(['rev-parse', 'HEAD'])).out.trim();
+      const m = await git([...(await commitArgs()), 'merge', '--no-edit', '-q', '@{u}']);
+      if (m.code) {
+        await git(['merge', '--abort']);
+        const side = `editor-conflict-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+        const sp = await git(['push', '-q', 'origin', `HEAD:refs/heads/${side}`]);
+        sync.paused = true;
+        return setSync('conflict', sp.code
+          ? 'Your edits and GitHub changed the same text. Auto-sync paused. Ask Claude to help combine them.'
+          : `Your edits and GitHub changed the same text. Your version is saved on GitHub as "${side}". Ask Claude to combine them, then press Sync now.`);
+      }
+      sync.pulled = (await git(['diff', '--name-only', before, 'HEAD'])).out.split('\n').filter(Boolean);
+      sync.version++;
+      ahead = Number((await git(['rev-list', '--count', '@{u}..HEAD'])).out.trim()) || 0;
+    }
+
+    // 3. Send local commits to GitHub.
+    if (ahead) {
+      const ps = await git(['push', '-q', 'origin', `HEAD:${branch}`]);
+      if (ps.code) return setSync('error', 'Could not send your edits to GitHub. Run "git push" once in PowerShell to sign in. (' + firstLine(ps.err) + ')');
+    }
+    const when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    setSync('ok', behind && ahead ? `Got updates and sent your edits · ${when}` : behind ? `Got updates from GitHub · ${when}` : ahead ? `Sent your edits to GitHub · ${when}` : `Up to date with GitHub · ${when}`);
+  } catch (e) {
+    setSync('error', 'Sync failed: ' + e.message);
+  } finally { sync.busy = false; }
+}
+let syncSoonTimer = null;
+const syncSoon = () => { clearTimeout(syncSoonTimer); syncSoonTimer = setTimeout(() => syncOnce(false), 4000); };
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -257,6 +342,13 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/__api/pages') return send(res, 200, listPages());
     if (p === '/__api/git') return send(res, 200, await gitStatus());
+    if (p === '/__api/sync' && req.method === 'GET') return send(res, 200, { ...sync, busy: sync.busy });
+    if (p === '/__api/sync' && req.method === 'POST') {
+      const body = await readJson(req);
+      if (typeof body.enabled === 'boolean') sync.enabled = body.enabled;
+      if (body.now) await syncOnce(true);
+      return send(res, 200, { ...sync });
+    }
 
     if (p === '/__api/text' && req.method === 'POST') {
       const { file, hash, edits } = await readJson(req);
@@ -269,13 +361,19 @@ const server = http.createServer(async (req, res) => {
       changes.sort((a, b) => b.run.start - a.run.start);
       let out = html;
       for (const c of changes) out = out.slice(0, c.run.start) + escapeText(c.text.replace(/\s*\n\s*/g, ' ')) + out.slice(c.run.end);
-      fs.writeFileSync(full, out);
+      fs.writeFileSync(full, out); syncSoon();
       return send(res, 200, { ok: true, saved: changes.length, hash: hashOf(out) });
     }
 
     const dm = /^\/__api\/data\/(products|shop)$/.exec(p);
-    if (dm && req.method === 'GET') return send(res, 200, { items: readData(dm[1]).items });
-    if (dm && req.method === 'POST') { writeData(dm[1], (await readJson(req)).items); return send(res, 200, { ok: true }); }
+    const dataHash = (kind) => hashOf(fs.readFileSync(path.join(ROOT, DATA[kind].file), 'utf8'));
+    if (dm && req.method === 'GET') return send(res, 200, { items: readData(dm[1]).items, hash: dataHash(dm[1]) });
+    if (dm && req.method === 'POST') {
+      const body = await readJson(req);
+      if (body.hash && body.hash !== dataHash(dm[1])) throw httpError(409, `${DATA[dm[1]].file} was updated (by Claude or another window) since you opened it. Your unsaved changes here would overwrite that. Reload this tab and make them again.`);
+      writeData(dm[1], body.items); syncSoon();
+      return send(res, 200, { ok: true, hash: dataHash(dm[1]) });
+    }
 
     if (p === '/__api/image' && req.method === 'POST') {
       // A photo dropped onto the page in the editor. Either an <img> in a page file (target=page)
@@ -303,7 +401,7 @@ const server = http.createServer(async (req, res) => {
           if (alt != null && getAttr(tag, 'alt') !== null && getAttr(tag, 'alt') !== '') tag = setAttr(tag, 'alt', alt);
           out = out.slice(0, imgs[i].start) + tag + out.slice(imgs[i].end);
         }
-        fs.writeFileSync(full, out);
+        fs.writeFileSync(full, out); syncSoon();
         return send(res, 200, { ok: true, path: saved, hash: hashOf(out) });
       }
       if (!DATA[target]) throw httpError(400, 'Unknown target');
@@ -311,7 +409,7 @@ const server = http.createServer(async (req, res) => {
       const item = items.find(x => String(x.id) === q.get('id'));
       if (!item) throw httpError(404, 'That item was not found in ' + DATA[target].file);
       item.image = saveImage(body, q.get('name'), 'images/products');
-      writeData(target, items);
+      writeData(target, items); syncSoon();
       return send(res, 200, { ok: true, path: item.image });
     }
 
@@ -334,7 +432,8 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
-    console.log(`\n  Rogue Artisan editor:  http://localhost:${PORT}\n  Site preview:          http://localhost:${PORT}/site/\n\n  Edits are saved straight into the files in ${ROOT}\n  Press Ctrl+C to stop.\n`);
+    console.log(`\n  Rogue Artisan editor:  http://localhost:${PORT}\n  Site preview:          http://localhost:${PORT}/site/\n\n  Edits are saved straight into the files in ${ROOT}\n  GitHub sync: ${sync.enabled ? 'on (every ' + SYNC_EVERY_MS / 1000 + 's)' : 'off'}\n  Press Ctrl+C to stop.\n`);
+    if (sync.enabled) { syncOnce(false); setInterval(() => syncOnce(false), SYNC_EVERY_MS); }
   });
 }
 module.exports = { scan, textRuns, editableHtml, hashOf, setAttr, getAttr };
