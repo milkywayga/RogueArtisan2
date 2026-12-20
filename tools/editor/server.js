@@ -271,10 +271,24 @@ async function syncOnce(manual) {
     if (!branch || branch === 'HEAD') return setSync('off', 'Not on a branch; sync is off.');
     if ((await git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])).code) return setSync('off', `Branch ${branch} is not linked to GitHub; sync is off.`);
 
+    // Never commit in the middle of an unfinished merge, or files that still hold clash markers.
+    const gitDir = (await git(['rev-parse', '--git-dir'])).out.trim();
+    const unmerged = (await git(['diff', '--name-only', '--diff-filter=U'])).out.split('\n').filter(Boolean);
+    if (unmerged.length || fs.existsSync(path.resolve(ROOT, gitDir, 'MERGE_HEAD'))) {
+      sync.paused = true;
+      return setSync('conflict', `A merge is unfinished${unmerged.length ? ' in ' + unmerged.join(', ') : ''}. Auto-sync paused so nothing half-merged is sent. Ask Claude for the steps to finish it.`);
+    }
+
     // 1. Commit what was saved in the editor.
     const status = (await git(['status', '--porcelain'])).out.split('\n').filter(Boolean);
     if (status.length) {
       const files = status.map(l => l.slice(3).replace(/^"|"$/g, '')).filter(Boolean);
+      const marked = files.filter(f => /\.(html|js|css|xml|txt|md|json)$/i.test(f) && fs.existsSync(path.join(ROOT, f))
+        && /^(<{7}|>{7})( |$)|^={7}$/m.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+      if (marked.length) {
+        sync.paused = true;
+        return setSync('conflict', `${marked.join(', ')} still contains clash markers (<<<<<<<). Auto-sync paused. Ask Claude to help clean it up.`);
+      }
       await git(['add', '-A']);
       const msg = `Editor: update ${files.slice(0, 4).join(', ')}${files.length > 4 ? ` and ${files.length - 4} more` : ''}`;
       const c = await git([...(await commitArgs()), 'commit', '-q', '-m', msg]);
