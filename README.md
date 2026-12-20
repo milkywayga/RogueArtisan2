@@ -19,7 +19,11 @@ Open **http://localhost:4000**. The editor has four tabs:
 | **Catalogue** | Commission designs on the Catalogue page (`products.js`): name, label, filter, starting price, photo, summary. |
 | **Chrome screenshots** | Opens every page in Chrome at desktop/tablet/phone sizes, saves full-page screenshots and lists anything that failed to load. One-time setup: `npm run setup-screenshots` (uses your installed Google Chrome if it finds one, otherwise a downloaded Chromium). |
 
-The editor saves straight into the site files. Nothing is live until you commit and push to GitHub (the footer shows which files changed). The editor itself (`tools/editor/`) is only used on your computer; the live site never loads it.
+The editor saves straight into the site files.
+
+**GitHub sync (on by default).** Every 20 seconds, and a few seconds after each save, the editor commits what you saved, pulls in anything new on GitHub (for example changes Claude pushed) and pushes your edits. The preview reloads by itself when updates arrive. The status is in the bottom bar, with **Sync now** and an **Auto-sync** switch. If you and GitHub changed the same text, nothing is overwritten: your version is pushed to a branch named `editor-conflict-…`, auto-sync pauses, and you can ask Claude to combine them, then press **Sync now**. To start the editor with sync off: `$env:RA_SYNC=0; npm.cmd run dev` (PowerShell).
+
+Syncing sends your edits to the branch on GitHub, not to the live site: the live site shows `main`. The editor itself (`tools/editor/`) is only used on your computer; the live site never loads it.
 
 **Publishing:** pushing to `main` publishes to GitHub Pages within about a minute. To try changes out first, work on a branch, check them in the editor, then merge into `main`.
 

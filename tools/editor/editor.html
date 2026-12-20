@@ -46,6 +46,16 @@
   .hint.show{display:flex}
   .badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:999px;background:var(--green);color:#08140c;font-weight:700;font-size:12px;text-align:center}
   .muted{color:var(--muted)}
+  .sync{display:flex;gap:7px;align-items:center}
+  .sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .sync.ok i{background:var(--green)} .sync.busy i{background:var(--brass);animation:pulse 1s infinite}
+  .sync.error i,.sync.conflict i{background:var(--red)} .sync.offline i,.sync.off i{background:var(--muted)}
+  .sync.conflict span,.sync.error span{color:#f0b2a8}
+  @keyframes pulse{50%{opacity:.3}}
+  .sync-toggle{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .sync-toggle input{width:auto}
+  .banner{display:none;gap:10px;align-items:center;padding:8px 14px;background:#1d2a40;border-bottom:1px solid var(--blue);font-size:13px}
+  .banner.show{display:flex}
   footer{grid-column:1/-1;border-top:1px solid var(--line);background:var(--panel);padding:7px 16px;font-size:12px;color:var(--muted);display:flex;gap:16px;align-items:center}
   .view{display:none;flex:1;overflow:auto}
   .view.on{display:flex;flex-direction:column}
@@ -127,6 +137,7 @@
         <button id="discard">Discard</button>
         <button id="save" class="primary" disabled>Save changes</button>
       </div>
+      <div class="banner" id="update-banner"><span>Updates arrived from GitHub for this page. Save or discard your edits, then reload to see them.</span><button id="update-reload">Reload page</button></div>
       <div class="stage" id="stage">
         <div class="device desktop" id="device"><iframe id="frame" title="Page preview"></iframe></div>
       </div>
@@ -158,7 +169,9 @@
   <footer>
     <span id="git-status">Checking for changes…</span>
     <span class="spacer"></span>
-    <span>Edits save straight into the site files. Publish by committing and pushing them to GitHub.</span>
+    <span id="sync-status" class="sync"><i></i><span>Connecting to GitHub…</span></span>
+    <label class="sync-toggle" title="Every 20 seconds: send your saved edits to GitHub and bring in changes made there (for example by Claude)"><input type="checkbox" id="sync-auto" checked> Auto-sync</label>
+    <button id="sync-now" style="padding:3px 10px">Sync now</button>
   </footer>
 </div>
 <div class="toast" id="toast"></div>
@@ -325,7 +338,7 @@ const SCHEMAS = {
 const store = {};
 
 async function loadData(kind) {
-  try { store[kind] = (await api('/__api/data/' + kind)).items; store[kind + 'Dirty'] = false; renderData(kind); }
+  try { const d = await api('/__api/data/' + kind); store[kind] = d.items; store[kind + 'Hash'] = d.hash; store[kind + 'Dirty'] = false; renderData(kind); }
   catch (err) { $(`#${kind}-editor`).innerHTML = `<p class="warn">${esc(err.message)}</p>`; }
 }
 function renderData(kind, openIndex) {
@@ -410,7 +423,7 @@ function bindData(kind, box) {
     if (act === 'save') {
       const ids = items.map(x => x.id); const dup = ids.find((x, j) => ids.indexOf(x) !== j);
       if (dup) return toast(`Two items share the id “${dup}”. Make them unique.`, 'bad');
-      try { await api('/__api/data/' + kind, { method: 'POST', body: JSON.stringify({ items }) }); store[kind + 'Dirty'] = false; toast('Saved ' + s.file); refreshGit(); }
+      try { const r = await api('/__api/data/' + kind, { method: 'POST', body: JSON.stringify({ items, hash: store[kind + 'Hash'] }) }); store[kind + 'Hash'] = r.hash; store[kind + 'Dirty'] = false; toast('Saved ' + s.file); refreshGit(); }
       catch (err) { return toast(err.message, 'bad'); }
     }
     if (act !== 'save') markDirty();
@@ -452,6 +465,52 @@ addEventListener('beforeunload', (e) => { if (state.dirty || store.shopDirty || 
 setDevice(state.device);
 loadPages();
 refreshGit(); setInterval(refreshGit, 15000);
+
+/* ---------- GitHub sync (both ways) ---------- */
+let syncVersion = null;
+function reloadPreview() { $('#update-banner').classList.remove('show'); setDirty(0); frameWin().location.reload(); }
+$('#update-reload').onclick = () => { if (!state.dirty || confirm('Discard your unsaved text changes on this page?')) reloadPreview(); };
+async function pollSync() {
+  let st;
+  try { st = await api('/__api/sync'); } catch { return; }
+  const el = $('#sync-status');
+  el.className = 'sync ' + (st.busy ? 'busy' : st.state);
+  el.querySelector('span').textContent = st.busy ? 'Syncing with GitHub…' : (!st.enabled && st.state !== 'conflict' ? 'Auto-sync is off' : st.message);
+  el.title = st.branch ? 'Branch: ' + st.branch : '';
+  $('#sync-auto').checked = st.enabled;
+  if (syncVersion === null) { syncVersion = st.version; return; }
+  if (st.version === syncVersion) return;
+  syncVersion = st.version;
+  const files = st.pulled || [];
+  toast('Updated from GitHub: ' + (files.slice(0, 3).join(', ') || 'site files') + (files.length > 3 ? '…' : ''));
+  refreshGit();
+  loadPagesList();
+  // Refresh the preview if this page or anything it uses changed.
+  const affectsPreview = files.some(f => f === state.page || /\.(css|js)$/.test(f) || f.startsWith('images/'));
+  if (affectsPreview && state.tab === 'text') { if (state.dirty) $('#update-banner').classList.add('show'); else reloadPreview(); }
+  for (const kind of ['shop', 'products']) {
+    if (!files.includes(SCHEMAS[kind].file) || !store[kind]) continue;
+    if (store[kind + 'Dirty']) toast(`${SCHEMAS[kind].file} changed on GitHub while you were editing it. Saving now would overwrite that; copy your changes and reload the tab.`, 'bad');
+    else if (state.tab === kind) loadData(kind); else delete store[kind];
+  }
+}
+async function loadPagesList() {
+  try {
+    state.pages = await api('/__api/pages');
+    $('#pages').innerHTML = state.pages.map(p => `
+      <button data-file="${esc(p.file)}" class="${p.redirect ? 'redir' : ''} ${p.file === state.page ? 'on' : ''}">
+        ${esc(p.title.replace(/\s*[|·]\s*Rogue Artisan\s*$/, '') || p.file)}<small>${esc(p.file)}${p.redirect ? ' · redirect' : ''}</small>
+      </button>`).join('');
+    $$('#pages button').forEach(b => b.onclick = () => openPage(b.dataset.file));
+  } catch {}
+}
+$('#sync-now').onclick = async () => {
+  $('#sync-now').disabled = true; $('#sync-status').className = 'sync busy'; $('#sync-status span').textContent = 'Syncing with GitHub…';
+  try { await api('/__api/sync', { method: 'POST', body: JSON.stringify({ now: true }) }); } catch (err) { toast(err.message, 'bad'); }
+  $('#sync-now').disabled = false; pollSync(); refreshGit();
+};
+$('#sync-auto').onchange = (e) => api('/__api/sync', { method: 'POST', body: JSON.stringify({ enabled: e.target.checked }) }).then(pollSync);
+pollSync(); setInterval(pollSync, 4000);
 </script>
 </body>
 </html>
