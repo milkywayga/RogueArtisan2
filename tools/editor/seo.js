@@ -39,7 +39,7 @@ function applyToPage(html, p, root = ROOT) {
     const list = Array.isArray(data) ? data : [data];
     const prod = list.find(x => x && x['@type'] === 'Product');
     if (!prod) return all;
-    const url = SITE + p.page;
+    const url = SITE + p.page.replace(/\.html$/, ''); // Cloudflare Pages serves pages without .html
     prod.name = p.name;
     if (p.summary) prod.description = p.summary;
     prod.url = url;
