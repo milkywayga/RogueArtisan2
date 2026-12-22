@@ -147,3 +147,27 @@ The site describes Rogue Artisan as serving Vancouver and the Lower Mainland, wi
 ## Catalogue category filters
 
 The Catalogue page includes filters for **Wallets**, **Bags & Travel**, and **Small Goods**, plus **All pieces** to show the complete collection. Each product's filter placement is controlled by its `filterGroup` field in `products.js`. Use one of these exact values: `Wallets`, `Bags & Travel`, or `Small Goods`. This is separate from the product's `category` field, which controls the descriptive category label shown on product cards and pages.
+
+## Commission form
+
+The form on `commissions.html` posts to `/api/commission`, a Cloudflare Pages Function in `functions/api/commission.js`. For each inquiry it:
+
+1. emails it to you, with Reply-To set to the customer, so pressing Reply answers them;
+2. emails the customer a confirmation (only when the Turnstile bot check is on);
+3. keeps a backup copy in Cloudflare KV (optional).
+
+Until it is set up, or in local preview, the form falls back to opening the visitor's email app, as before.
+
+**Setup**
+
+1. **Resend** (resend.com, free plan): add the domain `rogueartisan.ca` and add the DNS records it lists in Cloudflare DNS. Then create an API key with *Sending access* only.
+2. **Turnstile** (Cloudflare dashboard → Turnstile): add a widget for `rogueartisan.ca`. Paste the **site key** into `data-turnstile-sitekey=""` on the form in `commissions.html`. The site key is public, so it is safe to commit.
+3. **Cloudflare Pages** → your project → Settings → Variables and Secrets, for Production:
+   - `RESEND_API_KEY` (secret)
+   - `TURNSTILE_SECRET_KEY` (secret)
+   - `OWNER_EMAIL`: where inquiries go
+   - `FROM_EMAIL`: e.g. `Rogue Artisan <commissions@rogueartisan.ca>`
+4. Optional backup: create a KV namespace, then add it under Settings → Bindings with the name `INQUIRIES`.
+5. Redeploy: Deployments → Retry, or push any change.
+
+Never put the secret keys in this repository.

@@ -262,3 +262,10 @@ code{color:var(--sage)}
 
 /* Commissions page: open/closed status banner */
 .commission-status{margin-top:28px;max-width:760px}
+
+/* Commission form: spam trap, bot check and thank-you */
+.hp-field{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.turnstile-slot:not(:empty){margin-bottom:18px}
+.help.is-error{color:#e2a27f}
+.form-thanks h2{margin-top:0}
+.form-thanks:focus{outline:none}

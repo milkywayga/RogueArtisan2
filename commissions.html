@@ -81,7 +81,9 @@
       <div class="notice" style="margin-top:28px">Commissions start from $125CAD. A 50% non-refundable deposit is required to reserve your build.</div>
     </div>
 
-    <form id="commission-form" class="card form-card">
+    <!-- Turnstile site key (public, safe to commit): paste it into data-turnstile-sitekey to turn on the bot check. -->
+    <form id="commission-form" class="card form-card" method="post" action="/api/commission" data-turnstile-sitekey="">
+      <div class="hp-field" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="form-grid">
         <div class="field"><label for="name">Name</label><input id="name" name="name" required></div>
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
@@ -102,9 +104,14 @@
       </div>
       <div class="field"><label for="details">Tell me about the project</label><textarea id="details" name="details" required placeholder="What do you want made? What will it be used for? Any important dimensions or features? What colors are you after?"></textarea></div>
       <div class="field"><label for="notes">Reference links / additional notes <span class="help">(optional)</span></label><textarea id="notes" name="notes" style="min-height:100px" placeholder="Colors, leather preferences, examples, timing, or anything else helpful. Pictures of examples are also helpful."></textarea></div>
-      <button class="btn btn-primary" type="submit">Prepare inquiry email</button>
-      <p class="help" style="margin:14px 0 0">Your email app will open with the inquiry prepared. Please keep an eye on your spam folder for replies.</p>
+      <div class="turnstile-slot" data-turnstile-slot></div>
+      <button class="btn btn-primary" type="submit">Send inquiry</button>
+      <p class="help" data-form-status role="status" aria-live="polite" style="margin:14px 0 0">You'll get a confirmation email right away. If you don't hear back within a few days, please check your spam folder.</p>
     </form>
+    <div class="card form-card form-thanks" data-form-thanks hidden tabindex="-1">
+      <h2>Thanks, your inquiry is in.</h2>
+      <p data-thanks-detail>I'll reply personally within a few days. A confirmation is on its way to your inbox; if you don't see it, please check your spam folder.</p>
+    </div>
   </div>
 </section>
 

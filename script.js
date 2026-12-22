@@ -3,16 +3,25 @@ const menu = document.querySelector(".menu");
 const links = document.querySelector(".nav-links");
 if (menu) menu.addEventListener("click", () => links.classList.toggle("open"));
 
-// GitHub Pages is static, so this form prepares an email in the visitor's mail app.
-// Replace the address below with your actual email.
+// Commission form: sends to /api/commission (functions/api/commission.js on Cloudflare).
+// If that isn't available (not set up yet, or local preview), it falls back to the visitor's email app.
 const form = document.querySelector("#commission-form");
 const productField = document.querySelector("#product");
 if(productField){ const requested = new URLSearchParams(window.location.search).get("product"); if(requested) productField.value = requested; }
 if(form){
-  form.addEventListener("submit", (e)=>{
-    e.preventDefault();
-    const email = "rogueartisan@outlook.com"; // <-- change this
-    const data = new FormData(form);
+  const FALLBACK_EMAIL = "rogueartisan@outlook.com";
+  const statusEl = form.querySelector("[data-form-status]");
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const thanks = document.querySelector("[data-form-thanks]");
+  const siteKey = (form.dataset.turnstileSitekey || "").trim();
+  if(siteKey){
+    const slot = form.querySelector("[data-turnstile-slot]");
+    window.onRogueTurnstile = () => window.turnstile.render(slot, { sitekey: siteKey, theme: "dark" });
+    const ts = document.createElement("script");
+    ts.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onRogueTurnstile&render=explicit";
+    ts.async = true; ts.defer = true; document.head.appendChild(ts);
+  }
+  const openMailApp = (data) => {
     const subject = encodeURIComponent("Leatherwork commission inquiry");
     const body = encodeURIComponent(
 `Name: ${data.get("name")}
@@ -27,7 +36,34 @@ ${data.get("details")}
 Reference / additional notes:
 ${data.get("notes") || "None"}`
     );
-    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${FALLBACK_EMAIL}?subject=${subject}&body=${body}`;
+  };
+  const setStatus = (msg, isError) => { if(statusEl){ statusEl.textContent = msg; statusEl.classList.toggle("is-error", !!isError); } };
+  form.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const data = new FormData(form);
+    submitBtn.disabled = true; const label = submitBtn.textContent; submitBtn.textContent = "Sending…";
+    setStatus("Sending your inquiry…");
+    let res, body = {};
+    try{
+      res = await fetch(form.getAttribute("action") || "/api/commission", { method: "POST", body: data, headers: { Accept: "application/json" } });
+      body = await res.json().catch(()=>({}));
+    }catch(err){ res = null; }
+    submitBtn.disabled = false; submitBtn.textContent = label;
+    if(res && res.ok && body.ok){
+      form.hidden = true;
+      if(thanks){
+        if(body.confirmed === false){ const d = thanks.querySelector("[data-thanks-detail]"); if(d) d.textContent = "I'll reply personally within a few days. If you don't see my reply, please check your spam folder."; }
+        thanks.hidden = false; thanks.focus(); thanks.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+    if(!res || body.fallback || res.status === 404 || res.status === 405){
+      setStatus(`Opening your email app instead. If nothing opens, email ${FALLBACK_EMAIL} directly.`, true);
+      openMailApp(data); return;
+    }
+    if(window.turnstile && siteKey) window.turnstile.reset();
+    setStatus(body.error || "Something went wrong. Please try again, or email " + FALLBACK_EMAIL + ".", true);
   });
 }
 
