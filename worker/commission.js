@@ -77,7 +77,8 @@ export async function handleCommission(request, env) {
 
   if (!env.RESEND_API_KEY || !env.OWNER_EMAIL || !env.FROM_EMAIL) {
     // Not set up yet: tell the page to fall back to opening the visitor's email app.
-    return json(503, { ok: false, fallback: true, error: 'The form is not set up to send yet.' });
+    const missing = ['RESEND_API_KEY', 'OWNER_EMAIL', 'FROM_EMAIL', 'TURNSTILE_SECRET_KEY'].filter(k => !env[k]);
+    return json(503, { ok: false, fallback: true, error: 'The form is not set up to send yet.', missing });
   }
 
   const subjectProduct = data.product ? ` · ${data.product}` : '';
@@ -104,7 +105,9 @@ export async function handleCommission(request, env) {
   });
   if (!toOwner.ok) {
     console.log('Owner email failed', toOwner.status, toOwner.body);
-    return json(502, { ok: false, fallback: true, error: 'The inquiry could not be sent right now.' });
+    let reason = '';
+    try { reason = JSON.parse(toOwner.body).message || ''; } catch {}
+    return json(502, { ok: false, fallback: true, error: 'The inquiry could not be sent right now.', reason: String(reason).slice(0, 200) });
   }
 
   let confirmed = false;
