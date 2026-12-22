@@ -158,6 +158,36 @@ function saveImage(buf, originalName, folder) {
   return `${rel}/${name}`;
 }
 
+/* ---------- product page galleries: add, remove and reorder photos ---------- */
+function readGallery(html) {
+  const start = html.indexOf('<div class="gallery-thumbnails"');
+  if (start < 0) throw httpError(400, 'This page has no photo gallery.');
+  const open = html.indexOf('>', start) + 1;
+  const end = html.indexOf('</div>', open); // the thumbnail buttons hold no <div>s
+  const region = html.slice(open, end);
+  const indent = (/\n([ \t]*)<button/.exec(region) || [, '    '])[1];
+  const closeIndent = (/\n([ \t]*)$/.exec(region) || [, '  '])[1];
+  const photos = [...region.matchAll(/<button class="gallery-thumb[\s\S]*?<\/button>/g)].map(m => {
+    const imgTag = (/<img\b[^>]*>/.exec(m[0]) || [''])[0];
+    const btnTag = (/<button\b[^>]*>/.exec(m[0]) || [''])[0];
+    return { src: getAttr(imgTag, 'src') || '', label: getAttr(btnTag, 'aria-label') || '' };
+  });
+  return { open, end, indent, closeIndent, photos };
+}
+const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function writeGallery(html, g, photos) {
+  if (!photos.length) throw httpError(400, 'A gallery needs at least one photo.');
+  const buttons = photos.map((ph, i) => `${g.indent}<button class="gallery-thumb${i ? '' : ' active'}" type="button" data-photo-index="${i}" aria-label="${escapeAttr(ph.label || `Show photo ${i + 1}`)}" aria-pressed="${i ? 'false' : 'true'}">\n`
+    + `${g.indent}  <img src="${escapeAttr(ph.src)}" alt="" loading="lazy">\n`
+    + `${g.indent}  <span class="gallery-thumb-placeholder">Photo ${i + 1}</span>\n`
+    + `${g.indent}</button>`).join('\n');
+  let out = html.slice(0, g.open) + '\n' + buttons + '\n' + g.closeIndent + html.slice(g.end);
+  // The big photo starts on the first thumbnail, and the counter shows the new total.
+  out = out.replace(/<img\b[^>]*\bdata-main-image\b[^>]*>/, (tag) => setAttr(tag, 'src', photos[0].src));
+  out = out.replace(/(<div class="gallery-count"[^>]*>)[^<]*(<\/div>)/, (m, a, b) => `${a}1 / ${photos.length}${b}`);
+  return out;
+}
+
 /* ---------- screenshots (the Chrome visualizer) ---------- */
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
@@ -426,6 +456,40 @@ const server = http.createServer(async (req, res) => {
       item.image = saveImage(body, q.get('name'), 'images/products');
       writeData(target, items); if (target === 'products') applyProductsToPages(ROOT); syncSoon();
       return send(res, 200, { ok: true, path: item.image });
+    }
+
+    if (p === '/__api/gallery' && req.method === 'POST') {
+      // Gallery changes on a product page: add=upload a new photo at the end, remove, or move one slot left/right.
+      const q = url.searchParams;
+      const file = q.get('file');
+      const full = htmlPageFile(file);
+      const html = fs.readFileSync(full, 'utf8');
+      if (q.get('hash') !== hashOf(html)) throw httpError(409, `${file} changed on disk since it was opened. Reload the page and try again.`);
+      const g = readGallery(html);
+      const photos = g.photos.slice();
+      const action = q.get('action');
+      const index = Number(q.get('index'));
+      let saved = null;
+      if (action === 'add') {
+        const body = await readBody(req);
+        if (!body.length) throw httpError(400, 'Empty file');
+        // Product photos go in images/products/ (or a subfolder of it the gallery already uses).
+        const inProducts = photos.find(ph => /^images\/products\//.test(ph.src));
+        saved = saveImage(body, q.get('name'), inProducts ? path.posix.dirname(inProducts.src) : 'images/products');
+        const label = (q.get('alt') || '').trim();
+        photos.push({ src: saved, label: `Show ${label || 'another view'}` });
+      } else if (action === 'remove') {
+        if (!photos[index]) throw httpError(400, 'That photo was not found; reload and retry.');
+        if (photos.length === 1) throw httpError(400, 'A gallery needs at least one photo. Replace this one instead (drop a photo on it).');
+        photos.splice(index, 1);
+      } else if (action === 'move') {
+        const to = index + (q.get('dir') === 'left' ? -1 : 1);
+        if (!photos[index] || !photos[to]) throw httpError(400, 'That photo cannot move further.');
+        [photos[index], photos[to]] = [photos[to], photos[index]];
+      } else throw httpError(400, 'Unknown gallery action');
+      const out = writeGallery(html, g, photos);
+      fs.writeFileSync(full, out); syncSoon();
+      return send(res, 200, { ok: true, path: saved, count: photos.length, hash: hashOf(out) });
     }
 
     if (p === '/__api/upload' && req.method === 'POST') {

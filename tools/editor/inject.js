@@ -19,6 +19,14 @@
     .ra-drop{outline:3px solid #6fc08a !important;outline-offset:-3px;position:relative}
     .ra-drop-label{position:fixed;z-index:2147483647;pointer-events:none;padding:8px 12px;border-radius:8px;background:#0e2216;color:#e9e2d2;border:1px solid #6fc08a;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5)}
     .ra-busy{opacity:.45;transition:opacity .2s}
+    .ra-gal-tools,.ra-gal-add{display:none}
+    html.ra-on .ra-gal-tools{display:flex;position:absolute;z-index:3;top:4px;right:4px;gap:3px;opacity:0;transition:opacity .15s}
+    html.ra-on .gallery-thumb:hover .ra-gal-tools,html.ra-on .gallery-thumb:focus-within .ra-gal-tools{opacity:1}
+    .ra-gal-tools span{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(8,14,11,.85);color:#e9e2d2;border:1px solid rgba(255,255,255,.25);font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+    .ra-gal-tools span:hover{background:#c9a35c;color:#111}
+    .ra-gal-tools span[data-act=remove]:hover{background:#c0563f;color:#fff}
+    html.ra-on .ra-gal-add{display:grid;place-items:center;text-align:center;aspect-ratio:1/1;border:2px dashed rgba(201,163,92,.7);border-radius:9px;color:#d9c08a;font:600 12px/1.3 system-ui,sans-serif;cursor:pointer;padding:6px}
+    html.ra-on .ra-gal-add:hover{background:rgba(201,163,92,.12)}
   `;
   document.head.appendChild(style);
 
@@ -61,6 +69,7 @@
   }
 
   document.addEventListener('click', (e) => {
+    if (editing && e.target.closest && galleryClick(e)) return;
     if (!editing) {
       // Keep navigation inside the editor's editable view.
       const a = e.target.closest('a[href]');
@@ -123,6 +132,8 @@
       return { kind: shop ? 'shop' : 'products', id: card.getAttribute(shop ? 'data-shop-id' : 'data-product-id'), box: card.querySelector('.product-card-media') || card, card,
         label: shop ? 'Drop to set this Shop item\u2019s photo' : 'Drop to set this Catalogue card\u2019s photo' };
     }
+    const addTile = el.closest('.ra-gal-add');
+    if (addTile) return { kind: 'gallery-add', box: addTile, label: 'Drop to add these photos to the gallery' };
     // Product page gallery: the big photo stands for whichever thumbnail is showing.
     const gallery = el.closest('[data-product-gallery]');
     if (gallery && el.closest('.gallery-stage')) {
@@ -166,6 +177,7 @@
     const t = dropTarget(e.target);
     clearDrop();
     if (!t) return;
+    if (t.kind === 'gallery-add') return addPhotos([...e.dataTransfer.files]);
     const file = [...e.dataTransfer.files].find(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));
     if (!file) return post({ type: 'toast', kind: 'bad', text: 'That is not a photo. Drop a JPG, PNG or WebP file.' });
     if (/heic|heif/i.test(file.type + file.name)) return post({ type: 'toast', kind: 'bad', text: 'iPhone HEIC photos do not show in most browsers. Export it as JPG first (or set the iPhone camera to "Most Compatible").' });
@@ -224,6 +236,82 @@
     } catch { return { blob: file, name }; }
   }
 
+  /* ---------- product page galleries: add, remove and reorder photos ---------- */
+  const galleryThumbs = () => [...document.querySelectorAll('[data-product-gallery] .gallery-thumbnails .gallery-thumb')];
+  function setupGalleries() {
+    document.querySelectorAll('[data-product-gallery] .gallery-thumbnails').forEach(strip => {
+      strip.querySelectorAll('.gallery-thumb').forEach(thumb => {
+        const tools = document.createElement('span');
+        tools.className = 'ra-gal-tools';
+        tools.innerHTML = '<span data-act="left" title="Move left">\u25C0</span><span data-act="right" title="Move right">\u25B6</span><span data-act="remove" title="Remove from gallery">\u2715</span>';
+        thumb.appendChild(tools);
+      });
+      const add = document.createElement('div');
+      add.className = 'ra-gal-add';
+      add.innerHTML = '+ Add photos<br><small style="font-weight:400;opacity:.8">click or drop</small>';
+      strip.appendChild(add);
+    });
+  }
+  function galleryClick(e) {
+    const btn = e.target.closest('.ra-gal-tools [data-act]');
+    if (btn) {
+      e.preventDefault(); e.stopPropagation();
+      const index = galleryThumbs().indexOf(btn.closest('.gallery-thumb'));
+      const act = btn.dataset.act;
+      if (act === 'remove') {
+        if (!confirm(`Remove photo ${index + 1} from this gallery?\n\nThe photo file itself stays in the images folder.`)) return true;
+        galleryRequest({ action: 'remove', index });
+      } else galleryRequest({ action: 'move', index, dir: act });
+      return true;
+    }
+    if (e.target.closest('.ra-gal-add')) {
+      e.preventDefault(); e.stopPropagation();
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp,image/gif'; input.multiple = true;
+      input.onchange = () => addPhotos([...input.files]);
+      input.click();
+      return true;
+    }
+    // Let the gallery's thumbnails and arrows work in edit mode too, to pick which photo to replace.
+    if (e.target.closest('[data-product-gallery] .gallery-thumb, [data-product-gallery] .gallery-arrow')) return true;
+    return false;
+  }
+  function blockedByTextEdits() {
+    if (!dirty().length) return false;
+    post({ type: 'toast', kind: 'bad', text: 'Save or discard your text changes first, then change the gallery.' });
+    return true;
+  }
+  async function galleryRequest(params, blob) {
+    if (blockedByTextEdits()) return null;
+    const q = new URLSearchParams({ file: file_, hash: window.__RA_HASH, ...params });
+    const res = await fetch('/__api/gallery?' + q, { method: 'POST', body: blob || '' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { post({ type: 'toast', kind: 'bad', text: data.error || res.statusText }); return null; }
+    window.__RA_HASH = data.hash;
+    if (!blob) { post({ type: 'gallery-saved', text: params.action === 'remove' ? 'Photo removed from the gallery' : 'Gallery order saved' }); location.reload(); }
+    return data;
+  }
+  async function addPhotos(files) {
+    files = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif)$/i.test(f.name));
+    if (!files.length) return post({ type: 'toast', kind: 'bad', text: 'Choose JPG, PNG or WebP photos.' });
+    if (files.some(f => /heic|heif/i.test(f.type + f.name))) return post({ type: 'toast', kind: 'bad', text: 'iPhone HEIC photos do not show in most browsers. Export them as JPG first.' });
+    if (blockedByTextEdits()) return;
+    let alt = '';
+    if (files.length === 1) alt = (prompt('Describe the new photo in a few words (helps Google and screen readers), e.g. "interior card slots":', '') || '').trim();
+    const strip = document.querySelector('[data-product-gallery] .gallery-thumbnails');
+    if (strip) strip.classList.add('ra-busy');
+    let added = 0;
+    for (const f of files) {
+      const { blob, name } = await prepareImage(f);
+      const data = await galleryRequest({ action: 'add', name, alt }, blob);
+      if (!data) break;
+      added++;
+    }
+    if (strip) strip.classList.remove('ra-busy');
+    if (added) { post({ type: 'gallery-saved', text: `Added ${added} photo${added > 1 ? 's' : ''} to the gallery` }); location.reload(); }
+  }
+
+  setupGalleries();
   setMode(true);
   post({ type: 'ready', title: document.title, count: original.size });
 })();

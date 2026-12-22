@@ -286,6 +286,7 @@ addEventListener('message', async (e) => {
     if (m.kind === 'shop' || m.kind === 'products') delete store[m.kind];
     refreshGit();
   }
+  if (m.type === 'gallery-saved') { toast(m.text); refreshGit(); }
   if (m.type === 'hint') {
     $('#hint-text').textContent = m.text; $('#hint').classList.add('show');
     $('#hint-go').onclick = () => { $('#hint').classList.remove('show'); showTab(m.tab); };
