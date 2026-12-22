@@ -14,7 +14,7 @@
   // are secrets: add them in the Cloudflare dashboard (Settings → Variables and secrets), never here.
   "vars": {
     "OWNER_EMAIL": "rogueartisan@outlook.com",
-    "FROM_EMAIL": "Rogue Artisan <info@rogueartisan.ca>"
+    "FROM_EMAIL": "info@rogueartisan.ca"
   },
   "observability": { "enabled": true }
 }
