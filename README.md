@@ -150,7 +150,7 @@ The Catalogue page includes filters for **Wallets**, **Bags & Travel**, and **Sm
 
 ## Commission form
 
-The form on `commissions.html` posts to `/api/commission`, a Cloudflare Pages Function in `functions/api/commission.js`. For each inquiry it:
+The form on `commissions.html` posts to `/api/commission`, handled by the site's Cloudflare Worker (`worker/index.js` → `worker/commission.js`, settings in `wrangler.jsonc`). For each inquiry it:
 
 1. emails it to you, with Reply-To set to the customer, so pressing Reply answers them;
 2. emails the customer a confirmation (only when the Turnstile bot check is on);
@@ -162,12 +162,12 @@ Until it is set up, or in local preview, the form falls back to opening the visi
 
 1. **Resend** (resend.com, free plan): add the domain `rogueartisan.ca` and add the DNS records it lists in Cloudflare DNS. Then create an API key with *Sending access* only.
 2. **Turnstile** (Cloudflare dashboard → Turnstile): add a widget for `rogueartisan.ca`. Paste the **site key** into `data-turnstile-sitekey=""` on the form in `commissions.html`. The site key is public, so it is safe to commit.
-3. **Cloudflare Pages** → your project → Settings → Variables and Secrets, for Production:
+3. **Cloudflare** → Workers & Pages → rogueartisan2 → Settings → Variables and Secrets:
    - `RESEND_API_KEY` (secret)
    - `TURNSTILE_SECRET_KEY` (secret)
    - `OWNER_EMAIL`: where inquiries go
    - `FROM_EMAIL`: e.g. `Rogue Artisan <commissions@rogueartisan.ca>`
-4. Optional backup: create a KV namespace, then add it under Settings → Bindings with the name `INQUIRIES`.
-5. Redeploy: Deployments → Retry, or push any change.
+4. Optional backup: create a KV namespace and add it to `wrangler.jsonc` as `"kv_namespaces": [{ "binding": "INQUIRIES", "id": "…" }]` (bindings added only in the dashboard are replaced on each deploy).
+5. Redeploy: push any change to main, or retry the latest build under Deployments.
 
 Never put the secret keys in this repository.

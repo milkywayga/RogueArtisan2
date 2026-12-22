@@ -1,5 +1,5 @@
 /*
-  Commission form handler (Cloudflare Pages Function, served at POST /api/commission).
+  Commission form handler, served at POST /api/commission by the site's Worker (worker/index.js).
 
   What it does with each inquiry:
     1. checks it (required fields, sizes, a hidden spam-trap field, Cloudflare Turnstile if set up)
@@ -8,12 +8,12 @@
     4. emails the customer a confirmation (only when Turnstile is set up, so the form cannot be
        used to send email to strangers)
 
-  Settings (Cloudflare dashboard → Workers & Pages → your project → Settings → Variables and Secrets):
+  Settings (Cloudflare dashboard → Workers & Pages → rogueartisan2 → Settings → Variables and Secrets):
     RESEND_API_KEY        Secret. API key from resend.com (sending access only).
     TURNSTILE_SECRET_KEY  Secret. From Cloudflare → Turnstile → your widget.
     OWNER_EMAIL           Where inquiries go, e.g. rogueartisan@outlook.com
     FROM_EMAIL            Sender on your domain, e.g. Rogue Artisan <commissions@rogueartisan.ca>
-  Binding (Settings → Bindings → KV namespace):  INQUIRIES  (optional)
+  Backup storage (optional): a KV namespace bound as INQUIRIES in wrangler.jsonc (needs its namespace id).
 */
 
 const LIMITS = { name: 120, email: 200, product: 200, type: 80, budget: 80, details: 5000, notes: 3000 };
@@ -26,7 +26,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const oneLine = (s) => String(s ?? '').replace(/[\r\n]+/g, ' ').trim();
 
-export async function onRequestPost({ request, env }) {
+export async function handleCommission(request, env) {
   // Only accept submissions from this site's own pages.
   const origin = request.headers.get('Origin');
   const host = new URL(request.url).host;

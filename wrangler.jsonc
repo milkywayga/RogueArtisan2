@@ -1,0 +1,16 @@
+// Cloudflare Worker settings for rogueartisan.ca (deployed by Workers Builds on every push to main).
+{
+  "name": "rogueartisan2",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // Serve the repository's files as the website, as before.
+    "directory": ".",
+    "binding": "ASSETS",
+    // Only the form handler runs code; every other address is a plain file.
+    "run_worker_first": ["/api/*"]
+  },
+  // Keep the variables set in the Cloudflare dashboard (OWNER_EMAIL, FROM_EMAIL). Secrets are always kept.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
