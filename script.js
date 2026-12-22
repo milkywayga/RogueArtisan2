@@ -171,7 +171,7 @@ function escapeProductText(value){
 }
 
 
-// Shop page: ready-to-ship pieces from shop-items.js, each with a Stripe Payment Link.
+// Shop page: ready-to-ship pieces from shop-items.js, each with a checkout link (Square or Stripe).
 (function renderShop(){
   const grid = document.querySelector('[data-shop-grid]');
   if(!grid) return;

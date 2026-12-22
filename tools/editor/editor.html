@@ -306,13 +306,13 @@ const FILTER_GROUPS = ['Wallets', 'Bags & Travel', 'Small Goods'];
 const SCHEMAS = {
   shop: {
     title: 'Shop items', file: 'shop-items.js', page: 'shop.html',
-    intro: 'Finished, ready-to-ship pieces shown on the Shop page. Paste each piece\'s Stripe Payment Link (Stripe Dashboard → Payment Links → Create → copy the https://buy.stripe.com/… link). Mark a piece Sold when it sells, or Hidden to take it off the site without deleting it.',
+    intro: 'Finished, ready-to-ship pieces shown on the Shop page. Paste each piece\'s checkout link: from Square (in the Square Dashboard, search for Payment links → create one → copy the https://square.link/… link) or a Stripe Payment Link. Mark a piece Sold when it sells, or Hidden to take it off the site without deleting it.',
     blank: () => ({ id: 'piece-' + Date.now().toString(36), name: 'New piece', category: 'Ready to ship', price: null, image: '', summary: '', stripeLink: '', sold: false, hidden: false }),
     fields: [
       { key: 'name', label: 'Name' },
       { key: 'category', label: 'Label above the name', help: 'e.g. Wallets, Cardholder, One of one' },
-      { key: 'price', label: 'Price (CAD)', type: 'price', help: 'Should match the price in Stripe. Leave empty to hide.' },
-      { key: 'stripeLink', label: 'Stripe Payment Link', help: 'Starts with https://buy.stripe.com/ — empty shows "Ask about this piece" instead of Buy now.', check: v => v && !/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(v) ? 'This does not look like a Stripe Payment Link.' : '' },
+      { key: 'price', label: 'Price (CAD)', type: 'price', help: 'Should match the price on the checkout link. Leave empty to hide.' },
+      { key: 'stripeLink', label: 'Checkout link', help: 'A Square payment link (https://square.link/…) or Stripe Payment Link (https://buy.stripe.com/…). Empty shows "Ask about this piece" instead of Buy now.', check: v => v && !/^https:\/\/(square\.link|checkout\.square\.site|[a-z0-9-]+\.square\.site|buy\.stripe\.com|checkout\.stripe\.com)\//.test(v) ? 'This does not look like a Square or Stripe checkout link.' : '' },
       { key: 'image', label: 'Photo', type: 'image', wide: true },
       { key: 'summary', label: 'Short description', type: 'textarea', wide: true },
       { key: 'sold', label: 'Sold (shows a Sold badge, no Buy button)', type: 'check' },
@@ -362,7 +362,7 @@ function renderData(kind, openIndex) {
           ${it.image ? `<img src="/site/${esc(it.image)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb-empty'}))">` : '<div class="thumb-empty"></div>'}
           <span class="t"><b>${esc(it.name || '(no name)')}</b><span class="muted">${esc(it.category || '')}${it.price != null && it.price !== '' ? ' · $' + esc(it.price) + ' CAD' : ''}</span></span>
           ${it.sold ? '<span class="tag sold">Sold</span>' : ''}${it.hidden ? '<span class="tag hidden">Hidden</span>' : ''}
-          ${kind === 'shop' && !it.stripeLink && !it.sold ? '<span class="tag">No Stripe link</span>' : ''}
+          ${kind === 'shop' && !it.stripeLink && !it.sold ? '<span class="tag">No checkout link</span>' : ''}
         </summary>
         <div class="item-body">
           ${s.fields.map(f => fieldHtml(kind, i, f, it[f.key])).join('')}

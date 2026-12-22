@@ -15,7 +15,7 @@ Open **http://localhost:4000**. The editor has four tabs:
 | Tab | What it does |
 |---|---|
 | **Page text** | Pick a page on the left, then click any text on it to change it. Enter (or clicking away) finishes a change; Esc undoes it. Changed text turns green; **Save changes** writes it into the page file. Switch to **Browse** to click links and the menu normally. **Desktop / Laptop / Tablet / Phone** resize the preview. Blue-highlighted text comes from the data files: the hint takes you to the right tab. **Photos:** drag a photo from your computer onto any image on the page (a featured card, a product gallery, a Catalogue or Shop card) to replace it. The photo is copied into `images/`, large JPG/WebP photos are shrunk to 2000px, and you're asked for a short description (alt text). On a product gallery, the big photo replaces whichever thumbnail is showing. **Product galleries:** click **+ Add photos** after the thumbnails (or drop photos on it) to add any number of photos; hover a thumbnail for ◀ ▶ to reorder and ✕ to remove it (the photo file stays in `images/`). The first thumbnail is the photo shown when the page opens. |
-| **Shop items** | Ready-to-ship pieces on the Shop page (`shop-items.js`): name, price, photo upload, description, **Stripe Payment Link**, Sold and Hidden switches. |
+| **Shop items** | Ready-to-ship pieces on the Shop page (`shop-items.js`): name, price, photo upload, description, **Checkout link** (Square or Stripe), Sold and Hidden switches. |
 | **Catalogue** | Commission designs on the Catalogue page (`products.js`): name, label, filter, starting price, photo, summary. |
 | **Chrome screenshots** | Opens every page in Chrome at desktop/tablet/phone sizes, saves full-page screenshots and lists anything that failed to load. One-time setup: `npm run setup-screenshots` (uses your installed Google Chrome if it finds one, otherwise a downloaded Chromium). |
 
@@ -33,7 +33,7 @@ The note at the top of the Commissions page says whether commissions are open. T
 
 ## Shop vs Catalogue
 
-- **Shop** (`shop.html`, data in `shop-items.js`): finished pieces, each with a Stripe **Buy now** button. In Stripe: Dashboard → Payment Links → Create → add the product and price → copy the `https://buy.stripe.com/…` link into the item's Stripe Payment Link field. When a piece sells, tick **Sold** (or deactivate the link in Stripe as well). With no items, the Shop shows an "opening soon" note.
+- **Shop** (`shop.html`, data in `shop-items.js`): finished pieces, each with a **Buy now** button. In the Square Dashboard, search for **Payment links** and create one (one item, its price, and ask for a shipping address) → copy the `https://square.link/…` link into the item's **Checkout link** field. A Stripe Payment Link works too. When a piece sells, tick **Sold** and deactivate its payment link so it can't be bought twice. With no items, the Shop shows an "opening soon" note.
 - **Catalogue** (`catalogue.html`, data in `products.js`): made-to-order designs, ordered through the commission form.
 
 A static three-page leathercraft portfolio built with plain HTML, CSS, and JavaScript.
