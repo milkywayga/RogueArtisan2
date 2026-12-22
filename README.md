@@ -165,8 +165,7 @@ Until it is set up, or in local preview, the form falls back to opening the visi
 3. **Cloudflare** → Workers & Pages → rogueartisan2 → Settings → Variables and Secrets:
    - `RESEND_API_KEY` (secret)
    - `TURNSTILE_SECRET_KEY` (secret)
-   - `OWNER_EMAIL`: where inquiries go
-   - `FROM_EMAIL`: e.g. `Rogue Artisan <commissions@rogueartisan.ca>`
+   (`OWNER_EMAIL` and `FROM_EMAIL` are set in `wrangler.jsonc` under `vars`.)
 4. Optional backup: create a KV namespace and add it to `wrangler.jsonc` as `"kv_namespaces": [{ "binding": "INQUIRIES", "id": "…" }]` (bindings added only in the dashboard are replaced on each deploy).
 5. Redeploy: push any change to main, or retry the latest build under Deployments.
 

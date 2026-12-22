@@ -10,7 +10,11 @@
     // Only the form handler runs code; every other address is a plain file.
     "run_worker_first": ["/api/*"]
   },
-  // Keep the variables set in the Cloudflare dashboard (OWNER_EMAIL, FROM_EMAIL). Secrets are always kept.
-  "keep_vars": true,
+  // Form email settings (not secret). The two keys, RESEND_API_KEY and TURNSTILE_SECRET_KEY,
+  // are secrets: add them in the Cloudflare dashboard (Settings → Variables and secrets), never here.
+  "vars": {
+    "OWNER_EMAIL": "rogueartisan@outlook.com",
+    "FROM_EMAIL": "Rogue Artisan <info@rogueartisan.ca>"
+  },
   "observability": { "enabled": true }
 }
