@@ -2,7 +2,7 @@
 // except /api/* requests, which come here first.
 import { handleCommission } from './commission.js';
 
-const SHOP_URL = 'https://rogue-artisan-leathercraft.square.site/';
+const SHOP_URL = 'https://rogue-artisan-leathercraft.square.site/s/shop';
 
 export default {
   async fetch(request, env) {
