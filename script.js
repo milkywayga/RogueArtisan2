@@ -77,6 +77,8 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
   const next=gallery.querySelector('.gallery-next');
   const count=gallery.querySelector('.gallery-count');
   let active=0;
+  // One photo: no arrows, counter or thumbnail strip.
+  gallery.classList.toggle('is-single', thumbs.length<=1);
   const show=(index)=>{
     active=(index+thumbs.length)%thumbs.length;
     const thumb=thumbs[active];

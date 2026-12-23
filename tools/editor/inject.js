@@ -20,6 +20,7 @@
     .ra-drop-label{position:fixed;z-index:2147483647;pointer-events:none;padding:8px 12px;border-radius:8px;background:#0e2216;color:#e9e2d2;border:1px solid #6fc08a;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5)}
     .ra-busy{opacity:.45;transition:opacity .2s}
     .ra-gal-tools,.ra-gal-add{display:none}
+    html.ra-on .product-gallery.is-single .gallery-thumbnails{display:grid}
     html.ra-on .ra-gal-tools{display:flex;position:absolute;z-index:3;top:4px;right:4px;gap:3px;opacity:0;transition:opacity .15s}
     html.ra-on .gallery-thumb:hover .ra-gal-tools,html.ra-on .gallery-thumb:focus-within .ra-gal-tools{opacity:1}
     .ra-gal-tools span{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(8,14,11,.85);color:#e9e2d2;border:1px solid rgba(255,255,255,.25);font:600 12px/1 system-ui,sans-serif;cursor:pointer}

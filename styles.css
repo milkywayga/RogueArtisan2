@@ -275,3 +275,4 @@ code{color:var(--sage)}
 .footer-links a:hover{color:var(--bone)}
 .privacy-list{margin:0 0 14px;padding-left:20px;color:inherit}
 .privacy-list li{margin:6px 0}
+.product-gallery.is-single .gallery-arrow,.product-gallery.is-single .gallery-count,.product-gallery.is-single .gallery-thumbnails{display:none}
