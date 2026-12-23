@@ -9,7 +9,7 @@ const form = document.querySelector("#commission-form");
 const productField = document.querySelector("#product");
 if(productField){ const requested = new URLSearchParams(window.location.search).get("product"); if(requested) productField.value = requested; }
 if(form){
-  const FALLBACK_EMAIL = "rogueartisan@outlook.com";
+  const FALLBACK_EMAIL = "info@rogueartisan.ca";
   const statusEl = form.querySelector("[data-form-status]");
   const submitBtn = form.querySelector('button[type="submit"]');
   const thanks = document.querySelector("[data-form-thanks]");
