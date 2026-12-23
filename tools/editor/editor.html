@@ -306,15 +306,15 @@ const FILTER_GROUPS = ['Wallets', 'Bags & Travel', 'Small Goods'];
 const SCHEMAS = {
   shop: {
     title: 'Shop items', file: 'shop-items.js', page: 'shop.html',
-    intro: 'Finished, ready-to-ship pieces shown on the Shop page. Paste each piece\'s checkout link: from Square (in the Square Dashboard, search for Payment links → create one → copy the https://square.link/… link) or a Stripe Payment Link. Mark a piece Sold when it sells, or Hidden to take it off the site without deleting it.',
+    intro: 'Sale cards on the Shop page. Press + Add, drop in a photo, give it a title and a short description, and paste the link to that product on your Square store (open the product on rogue-artisan-leathercraft.square.site and copy the address bar). Buy now takes customers there to pay. Mark a piece Sold when it sells, or Hidden to take it off the site without deleting it.',
     blank: () => ({ id: 'piece-' + Date.now().toString(36), name: 'New piece', category: 'Ready to ship', price: null, image: '', summary: '', stripeLink: '', sold: false, hidden: false }),
     fields: [
-      { key: 'name', label: 'Name' },
-      { key: 'category', label: 'Label above the name', help: 'e.g. Wallets, Cardholder, One of one' },
-      { key: 'price', label: 'Price (CAD)', type: 'price', help: 'Should match the price on the checkout link. Leave empty to hide.' },
-      { key: 'stripeLink', label: 'Checkout link', help: 'A Square payment link (https://square.link/…) or Stripe Payment Link (https://buy.stripe.com/…). Empty shows "Ask about this piece" instead of Buy now.', check: v => v && !/^https:\/\/(square\.link|checkout\.square\.site|[a-z0-9-]+\.square\.site|buy\.stripe\.com|checkout\.stripe\.com)\//.test(v) ? 'This does not look like a Square or Stripe checkout link.' : '' },
       { key: 'image', label: 'Photo', type: 'image', wide: true },
-      { key: 'summary', label: 'Short description', type: 'textarea', wide: true },
+      { key: 'name', label: 'Title' },
+      { key: 'stripeLink', label: 'Square product link', help: 'The product\'s page on your Square store, e.g. https://rogue-artisan-leathercraft.square.site/product/… (a square.link payment link or Stripe link also works). Empty shows "Ask about this piece" instead of Buy now.', check: v => v && !/^https:\/\/(square\.link|[a-z0-9-]+\.square\.site|buy\.stripe\.com|checkout\.stripe\.com)\//.test(v) ? 'This does not look like a Square store or payment link (it should start with https://).' : '' },
+      { key: 'summary', label: 'Brief description', type: 'textarea', wide: true },
+      { key: 'price', label: 'Price (CAD)', type: 'price', help: 'Optional. Should match the price on Square. Leave empty to hide.' },
+      { key: 'category', label: 'Label above the title', help: 'e.g. Wallets, Cardholder, One of one' },
       { key: 'sold', label: 'Sold (shows a Sold badge, no Buy button)', type: 'check' },
       { key: 'hidden', label: 'Hidden (kept here, not shown on the site)', type: 'check' },
       { key: 'id', label: 'Internal id', help: 'Any unique short name. Not shown on the site.' },
