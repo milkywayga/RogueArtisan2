@@ -276,3 +276,5 @@ code{color:var(--sage)}
 .privacy-list{margin:0 0 14px;padding-left:20px;color:inherit}
 .privacy-list li{margin:6px 0}
 .product-gallery.is-single .gallery-arrow,.product-gallery.is-single .gallery-count,.product-gallery.is-single .gallery-thumbnails{display:none}
+.status-note{margin-top:18px;max-width:680px;padding:10px 14px;border-left:2px solid var(--brass);background:rgba(185,149,91,.08);color:#d2d6cf;font-size:.92rem}
+.status-note a{color:var(--bone);text-decoration:underline;text-underline-offset:3px}

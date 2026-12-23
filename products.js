@@ -39,7 +39,7 @@ window.ROGUE_PRODUCTS = [
     "name": "Bags",
     "category": "Bags",
     "filterGroup": "Bags & Travel",
-    "price": 2000,
+    "price": 500,
     "page": "bags.html",
     "image": "images/products/tote-bag-19.jpeg",
     "summary": "A small collection of handmade bags."

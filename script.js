@@ -119,7 +119,7 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
     if(product){
       document.querySelectorAll('[data-product-name]').forEach(el => el.textContent = product.name);
       document.querySelectorAll('[data-product-category]').forEach(el => el.textContent = product.category);
-      document.querySelectorAll('[data-product-price]').forEach(el => el.textContent = product.price == null ? 'Enquire' : product.price);
+      document.querySelectorAll('[data-product-price]').forEach(el => el.textContent = product.price == null ? 'Inquire' : product.price);
       document.querySelectorAll('[data-product-price-prefix]').forEach(el => el.textContent = product.price == null ? '' : '$');
       document.querySelectorAll('[data-product-price-suffix]').forEach(el => el.textContent = product.price == null ? '' : ' CAD');
       document.querySelectorAll('[data-product-summary]').forEach(el => el.textContent = product.summary);
@@ -147,7 +147,7 @@ document.querySelectorAll('[data-product-gallery]').forEach((gallery)=>{
             <div class="product-placeholder"><span>${escapeProductText(product.category)}</span></div>
           </div>
           <div class="product-card-copy">
-            <span class="eyebrow">${escapeProductText(product.category)} · ${product.price == null ? 'Enquire for pricing' : `From $${product.price} CAD`}</span>
+            <span class="eyebrow">${escapeProductText(product.category)} · ${product.price == null ? 'Inquire for pricing' : `From $${product.price} CAD`}</span>
             <h3>${escapeProductText(product.name)}</h3>
             <p>${escapeProductText(product.summary)}</p>
             <span class="text-link">Explore the piece →</span>
@@ -210,4 +210,28 @@ function escapeProductText(value){
         </div>
       </article>`;
   }).join('');
+})();
+
+
+// Commission status: while the banner on the Commissions page says commissions are closed,
+// show the same message (plus a link to the shop) wherever a [data-commission-status] slot is.
+(async function commissionStatus(){
+  const slots = document.querySelectorAll('[data-commission-status]');
+  if(!slots.length) return;
+  try{
+    const res = await fetch('commissions.html', { cache: 'no-cache' });
+    if(!res.ok) return;
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const banner = doc.querySelector('.commission-status');
+    const text = banner ? banner.textContent.replace(/\s+/g, ' ').trim() : '';
+    if(!/closed/i.test(text)) return;
+    slots.forEach(slot => {
+      slot.textContent = text + ' ';
+      const link = document.createElement('a');
+      link.href = 'https://rogue-artisan-leathercraft.square.site/s/shop';
+      link.textContent = 'Ready-to-ship pieces are available in the shop.';
+      slot.appendChild(link);
+      slot.hidden = false;
+    });
+  }catch(err){ /* no status note if the page can't be read */ }
 })();

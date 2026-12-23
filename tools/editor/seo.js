@@ -23,7 +23,7 @@ function fieldValues(p) {
   const priced = p.price != null && p.price !== '';
   return {
     name: p.name, category: p.category, summary: p.summary,
-    price: priced ? p.price : 'Enquire', 'price-prefix': priced ? '$' : '', 'price-suffix': priced ? ' CAD' : '',
+    price: priced ? p.price : 'Inquire', 'price-prefix': priced ? '$' : '', 'price-suffix': priced ? ' CAD' : '',
   };
 }
 

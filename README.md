@@ -31,6 +31,8 @@ Syncing sends your edits to the branch on GitHub, not to the live site: the live
 
 The note at the top of the Commissions page says whether commissions are open. To change it: editor → **Page text** → Commissions → click the banner text, type the new message, **Save changes**. For example: "Commissions are closed until March. The catalogue and shop are still open."
 
+While the banner contains the word **closed**, the same message (plus a link to the Square shop) also appears under the buttons on the Home page, the Catalogue and every product page. Change the banner to something without "closed" (e.g. "Commissions are open.") and those notes disappear.
+
 ## Shop vs Catalogue
 
 - **Shop → Square store.** The Shop link in every page's menu goes straight to the Square Online store's shop page (https://rogue-artisan-leathercraft.square.site/s/shop), and rogueartisan.ca/shop forwards there (a 302 in `worker/index.js`, easy to undo). `shop.html` and the editor's Shop items tab are kept but unused; to bring the on-site Shop back, point the menu links at `shop.html` again, remove the forward, and add `/shop` back to `sitemap.xml`.
