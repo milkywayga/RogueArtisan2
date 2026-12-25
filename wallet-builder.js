@@ -152,18 +152,21 @@
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
     s += `<g clip-path="url(#o-clip)">`;
     s += panel(id, `<path d="${outline}"/>`, int, finish('interior'));
-    // card pockets, back to front, on each half
-    [['pocketsLeft', X], ['pocketsRight', X + half]].forEach(([part, px]) => {
-      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + H - 70 - step * (n - 1) - 60;
+    // card pockets, back to front, on each half, with a gap of lining showing at the fold
+    const gap = 22, bw = half - gap;
+    [['pocketsLeft', X, X + bw], ['pocketsRight', X + half + gap, X + half + gap]].forEach(([part, px, inner]) => {
+      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + H - 100 - step * (n - 1) - 60;
+      const left = part === 'pocketsLeft';
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step;
-        const shape = `<rect x="${px}" y="${top}" width="${half}" height="${Y + H - top + 4}"/>`;
+        const shape = `<rect x="${px}" y="${top}" width="${bw}" height="${Y + H - top + 4}"/>`;
         s += `<g filter="url(#o-shadow)">${panel(id, shape, c, finish(part))}</g>`;
-        s += `<line x1="${px}" y1="${top + 1}" x2="${px + half}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
-        s += `<line x1="${px}" y1="${top + 3}" x2="${px + half}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
+        s += `<line x1="${px}" y1="${top + 1}" x2="${px + bw}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
+        s += `<line x1="${px}" y1="${top + 3}" x2="${px + bw}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       }
-      // the pockets' stitched inner side, next to the fold
-      const sx = part === 'pocketsLeft' ? px + half - 14 : px + 14;
+      // burnished edge and stitching along the bank's inner side, next to the fold
+      s += `<line x1="${inner}" y1="${top0}" x2="${inner}" y2="${Y + H}" stroke="${pe}" stroke-width="2.6"/>`;
+      const sx = left ? inner - 12 : inner + 12;
       s += stitch(`M${sx},${top0 + 6} V${Y + H - 10}`, th);
     });
     s += `<rect x="${X + half - 30}" y="${Y}" width="60" height="${H}" fill="url(#o-fold)"/>`;
