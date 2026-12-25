@@ -33,8 +33,8 @@
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
       parts: { exterior: 'buttero.blue', interior: 'pueblo.whisky', pocketsLeft: 'buttero.blue', pocketsRight: 'buttero.blue', thread: 'white' } },
     vertical: { name: 'Vertical Cardholder', kind: 'vertical',
-      labels: { exterior: 'Body (centre slot)' },
-      parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', back1: 'pueblo.cognac', back2: 'buttero.blue', back3: 'pueblo.cognac', thread: 'white' } },
+      labels: { exterior: 'Back panel' },
+      parts: { exterior: 'buttero.black', middle: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
     cardholder: { name: 'Cardholder', kind: 'cardholder',
       parts: { exterior: 'buttero.blue', pockets: 'pueblo.cognac', thread: 'white' } },
   };
@@ -42,8 +42,9 @@
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     pocketsLeft: ['Card pockets, left', LEATHERS], pocketsRight: ['Card pockets, right', LEATHERS],
     pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS],
-    front1: ['Front pocket, top', LEATHERS], front2: ['Front pocket, middle', LEATHERS], front3: ['Front pocket, bottom', LEATHERS],
-    back1: ['Back pocket, top', LEATHERS], back2: ['Back pocket, middle', LEATHERS], back3: ['Back pocket, bottom', LEATHERS],
+    middle: ['Middle pocket (centre slot)', LEATHERS],
+    front1: ['Pocket 1 (top)', LEATHERS], front2: ['Pocket 2', LEATHERS], front3: ['Pocket 3', LEATHERS],
+    front4: ['Pocket 4', LEATHERS], front5: ['Pocket 5 (bottom)', LEATHERS],
   };
 
   const byId = (list, id) => list.find(x => x[0] === id) || list[0];
@@ -201,7 +202,7 @@
     return { viewBox: '0 0 520 350', svg: s };
   }
 
-  /* ---------- vertical cardholder: 3 stepped pockets each side + centre slot ---------- */
+  /* ---------- vertical cardholder: 5 stepped pockets on the front, a middle pocket behind them, plain back ---------- */
   function drawVertical() {
     const id = 'o', W = 250, H = 390, Y = 45, R = 16;
     const body = colour('exterior'), th = colour('thread');
@@ -211,21 +212,25 @@
       let c = `<clipPath id="${cid}"><path d="${outline}"/></clipPath>`;
       c += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(body, -0.2)}"/></g>`;
       c += `<g clip-path="url(#${cid})">` + panel(id, `<path d="${outline}"/>`, body, finish('exterior'));
-      // centre slot opening at the top
-      c += `<rect x="${X}" y="${Y}" width="${W}" height="10" fill="rgba(0,0,0,.28)"/>`;
-      const parts = side === 'front' ? ['front1', 'front2', 'front3'] : ['back1', 'back2', 'back3'];
-      [[parts[0], Y + 96], [parts[1], Y + 158], [parts[2], Y + 220]].forEach(([part, top]) => {
+      if (side === 'front') {
+        // the middle pocket's front panel sits a little lower than the back, showing the slot opening
+        const mc = colour('middle'), mt = Y + 22;
+        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${mt}" width="${W}" height="${Y + H - mt + 4}"/>`, mc, finish('middle'))}</g>`;
+        c += `<line x1="${X}" y1="${mt + 1}" x2="${X + W}" y2="${mt + 1}" stroke="${edgeOf(mc)}" stroke-width="2.6"/>`;
+      }
+      const parts = side === 'front' ? ['front1', 'front2', 'front3', 'front4', 'front5'] : [];
+      parts.forEach((part, n) => {
+        const top = Y + 62 + n * 50;
         const pc = colour(part);
         c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pc, finish(part))}</g>`;
         c += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pc)}" stroke-width="2.6"/>`;
       });
       c += `</g>`;
       const i = 10, r = R - 7;
-      c += stitch(`M${X + i},${Y + 24} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 24}`, th);
+      c += stitch(`M${X + i},${Y + 74} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 74}`, th);
       if (side === 'back') {
-        const low = colour(parts[2]);
-        c += stamp(`${id}-${side}`, X + W / 2 - 32, Y + 248, 64, low);
-        c += initials(X + W / 2, Y + H - 36, 26, low, 'middle');
+        c += stamp(`${id}-${side}`, X + W / 2 - 40, Y + 120, 80, body);
+        c += initials(X + W / 2, Y + H - 60, 28, body, 'middle');
       }
       c += `<path d="${outline}" fill="none" stroke="${edgeOf(body)}" stroke-width="3.2"/>`;
       c += `<text x="${X + W / 2}" y="${Y + H + 34}" text-anchor="middle" fill="#a9b0a7" font-family="Inter,system-ui,sans-serif" font-size="15" letter-spacing="2.5">${side.toUpperCase()}</text>`;
