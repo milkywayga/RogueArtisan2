@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet Builder | Rogue Artisan</title>
+<meta name="description" content="Design your own handmade leather wallet: choose the leather colour of each panel, the thread and the edge paint, and see a mockup before you commission it.">
+<!-- Not launched yet: keep out of search results until it is linked from the site. Remove this line to launch. -->
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="images/Rogue-Logo-1-White.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="wallet-builder.css">
+</head><body>
+<header class="site-header"><div class="container nav"><a class="brand" href="index.html" aria-label="Rogue Artisan home"><img class="brand-mark-img" src="images/Rogue-Logo-1-White.png" alt=""><span class="brand-name">Rogue Artisan</span></a><button class="menu" aria-label="Open navigation">☰</button><nav class="nav-links"><a href="index.html">Home</a><a href="https://rogue-artisan-leathercraft.square.site/s/shop">Shop</a><a href="commissions.html">Commissions</a><a href="catalogue.html">Catalogue</a><a class="nav-cta" href="commissions.html">Start a project</a></nav></div></header>
+<main>
+<section class="page-hero wb-hero"><div class="container">
+  <div class="eyebrow">Wallet builder</div>
+  <h1>Design your wallet.</h1>
+  <p>Pick a style, then choose the leather for each panel, the thread and the edge colour. The mockup is a rough guide: leather is natural, so every hide varies in shade and grain.</p>
+</div></section>
+
+<section class="section wb-section"><div class="container wb-layout">
+  <div class="wb-preview card">
+    <div class="wb-view-label">Inside</div>
+    <svg class="wb-svg" id="wb-open" role="img" aria-label="Wallet mockup, open"></svg>
+    <div class="wb-view-label">Outside</div>
+    <svg class="wb-svg wb-svg-closed" id="wb-closed" role="img" aria-label="Wallet mockup, closed"></svg>
+    <p class="small wb-disclaimer">Colours on screen are approximate. Final leathers and threads are confirmed with you before work begins.</p>
+  </div>
+
+  <form class="wb-controls card" id="wb-form" onsubmit="return false">
+    <fieldset class="wb-group">
+      <legend>Style</legend>
+      <div class="wb-models" id="wb-models"></div>
+    </fieldset>
+    <div id="wb-parts"></div>
+    <fieldset class="wb-group">
+      <legend>Personalise <span class="help">(optional)</span></legend>
+      <label class="wb-field">Initials, debossed on the outside
+        <input id="wb-initials" maxlength="3" autocomplete="off" placeholder="e.g. GH">
+      </label>
+      <label class="wb-check"><input type="checkbox" id="wb-mark" checked> Rogue Artisan maker's mark</label>
+    </fieldset>
+    <div class="wb-summary" id="wb-summary" aria-live="polite"></div>
+    <div class="actions wb-actions">
+      <a class="btn btn-primary" id="wb-request" href="commissions.html">Request this design</a>
+      <button class="btn btn-secondary" type="button" id="wb-copy">Copy link</button>
+      <button class="btn btn-secondary" type="button" id="wb-download">Download image</button>
+    </div>
+  </form>
+</div></section>
+</main>
+<footer class="footer"><div class="container footer-row"><div><strong>Rogue Artisan</strong><div class="small">Handmade leatherwork, Pacific Northwest inspired.</div></div><div class="small">© 2026 Rogue Artisan | Leathercraft by Gord<div class="footer-links"><a href="privacy.html">Privacy</a> · <a href="commissions.html#terms">Terms</a> · <a href="mailto:info@rogueartisan.ca">info@rogueartisan.ca</a> · <a href="https://www.instagram.com/rogue_artisan" rel="noopener">Instagram</a></div></div></div></footer>
+<script src="wallet-builder.js"></script>
+</body></html>

@@ -7,7 +7,15 @@ if (menu) menu.addEventListener("click", () => links.classList.toggle("open"));
 // If that isn't available (not set up yet, or local preview), it falls back to the visitor's email app.
 const form = document.querySelector("#commission-form");
 const productField = document.querySelector("#product");
-if(productField){ const requested = new URLSearchParams(window.location.search).get("product"); if(requested) productField.value = requested; }
+if(productField){
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("product"); if(requested) productField.value = requested;
+  // The wallet builder sends its design here as the project type and notes.
+  const type = params.get("type"), typeField = document.querySelector("#type");
+  if(type && typeField && [...typeField.options].some(o => o.text === type)) typeField.value = type;
+  const notes = params.get("notes"), notesField = document.querySelector("#notes");
+  if(notes && notesField && !notesField.value) notesField.value = notes.slice(0, 2000);
+}
 if(form){
   const FALLBACK_EMAIL = "info@rogueartisan.ca";
   const statusEl = form.querySelector("[data-form-status]");
