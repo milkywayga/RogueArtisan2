@@ -233,12 +233,6 @@
       let c = `<clipPath id="${cid}"><path d="${outline}"/></clipPath>`;
       c += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(body, -0.2)}"/></g>`;
       c += `<g clip-path="url(#${cid})">` + panel(id, `<path d="${outline}"/>`, body, finish('exterior'));
-      if (side === 'front') {
-        // the middle pocket (not a choice) is drawn in the back panel's leather, a little lower, showing the slot opening
-        const mc = body, mt = Y + 22;
-        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${mt}" width="${W}" height="${Y + H - mt + 4}"/>`, mc, finish('exterior'))}</g>`;
-        c += `<line x1="${X}" y1="${mt + 1}" x2="${X + W}" y2="${mt + 1}" stroke="${edgeOf(mc)}" stroke-width="2.6"/>`;
-      }
       const parts = side === 'front' ? ['front1', 'front2', 'front3', 'front4', 'front5'] : [];
       parts.forEach((part, n) => {
         const top = Y + 62 + n * 50;
@@ -248,7 +242,7 @@
       });
       c += `</g>`;
       const i = 10, r = R - 7;
-      c += stitch(`M${X + i},${Y + 74} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 74}`, th);
+      c += stitch(`M${X + i},${Y + 16} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 16}`, th);
       if (side === 'back') {
         c += stamp(`${id}-${side}`, X + W / 2 - 40, Y + 120, 80, body);
         c += initials(X + W / 2, Y + H - 60, 28, body, 'middle');
