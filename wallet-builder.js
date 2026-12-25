@@ -3,7 +3,7 @@
 (function () {
   const LEATHERS = [
     ['natural', 'Natural veg-tan', '#d6b086'], ['tan', 'Tan', '#c08550'], ['saddle', 'Saddle', '#a3622f'],
-    ['chestnut', 'Chestnut', '#86482a'], ['brown', 'Dark brown', '#4d3021'], ['black', 'Black', '#232120'],
+    ['chestnut', 'Chestnut', '#86482a'], ['brown', 'Dark brown', '#4d3021'], ['black', 'Buttero – Black', '#2e2e2e'],
     ['oxblood', 'Oxblood', '#5e2024'], ['red', 'Red', '#9a2c2c'], ['orange', 'Orange', '#c4632b'],
     ['mustard', 'Mustard', '#c49a32'], ['olive', 'Olive', '#5f6337'], ['forest', 'Forest green', '#2f4c34'],
     ['teal', 'Teal', '#215e5e'], ['blue', 'Blue', '#2f5f9c'], ['navy', 'Navy', '#212d47'],
