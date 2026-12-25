@@ -34,7 +34,7 @@
       parts: { exterior: 'buttero.blue', interior: 'pueblo.whisky', pocketsLeft: 'buttero.blue', pocketsRight: 'buttero.blue', thread: 'white' } },
     vertical: { name: 'Vertical Cardholder', kind: 'vertical',
       labels: { exterior: 'Back panel' },
-      parts: { exterior: 'buttero.black', middle: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
+      parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
     cardholder: { name: 'Cardholder', kind: 'cardholder',
       parts: { exterior: 'buttero.blue', pockets: 'pueblo.cognac', thread: 'white' } },
   };
@@ -42,7 +42,6 @@
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     pocketsLeft: ['Card pockets, left', LEATHERS], pocketsRight: ['Card pockets, right', LEATHERS],
     pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS],
-    middle: ['Middle pocket (centre slot)', LEATHERS],
     front1: ['Pocket 1 (top)', LEATHERS], front2: ['Pocket 2', LEATHERS], front3: ['Pocket 3', LEATHERS],
     front4: ['Pocket 4', LEATHERS], front5: ['Pocket 5 (bottom)', LEATHERS],
   };
@@ -213,9 +212,9 @@
       c += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(body, -0.2)}"/></g>`;
       c += `<g clip-path="url(#${cid})">` + panel(id, `<path d="${outline}"/>`, body, finish('exterior'));
       if (side === 'front') {
-        // the middle pocket's front panel sits a little lower than the back, showing the slot opening
-        const mc = colour('middle'), mt = Y + 22;
-        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${mt}" width="${W}" height="${Y + H - mt + 4}"/>`, mc, finish('middle'))}</g>`;
+        // the middle pocket (not a choice) is drawn in the back panel's leather, a little lower, showing the slot opening
+        const mc = body, mt = Y + 22;
+        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${mt}" width="${W}" height="${Y + H - mt + 4}"/>`, mc, finish('exterior'))}</g>`;
         c += `<line x1="${X}" y1="${mt + 1}" x2="${X + W}" y2="${mt + 1}" stroke="${edgeOf(mc)}" stroke-width="2.6"/>`;
       }
       const parts = side === 'front' ? ['front1', 'front2', 'front3', 'front4', 'front5'] : [];

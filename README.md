@@ -195,6 +195,6 @@ Never put the secret keys in this repository.
 
 ## Wallet builder (not launched yet)
 
-`wallet-builder.html` (with `wallet-builder.js` and `wallet-builder.css`) lets customers pick a style (Classic Bifold, Sentinel, Vertical Cardholder with 5 pockets plus a middle pocket, Cardholder), choose Buttero or Pueblo and a colour for each panel, pick the thread, add initials and the maker's mark, and see an inside and outside mockup. **Request this design** opens the commission form with the design filled into the notes; **Copy link** gives a link that reopens the same design; **Download image** saves a PNG.
+`wallet-builder.html` (with `wallet-builder.js` and `wallet-builder.css`) lets customers pick a style (Classic Bifold, Sentinel, Vertical Cardholder with 5 front pockets, Cardholder), choose Buttero or Pueblo and a colour for each panel, pick the thread, add initials and the maker's mark, and see an inside and outside mockup. **Request this design** opens the commission form with the design filled into the notes; **Copy link** gives a link that reopens the same design; **Download image** saves a PNG.
 
 It isn't linked from the menu, isn't in `sitemap.xml`, and has a `noindex` tag so Google ignores it. To launch: remove the `noindex` line in `wallet-builder.html`, add it to the menu or Commissions page, and add `/wallet-builder` to `sitemap.xml`. Colours and styles are listed at the top of `wallet-builder.js` (`LEATHER_TYPES`, `THREADS`, `MODELS`).
