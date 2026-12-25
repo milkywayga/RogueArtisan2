@@ -33,27 +33,33 @@
     ['green', 'Green', '#43804c'], ['grey', 'Grey', '#9b9994'],
   ];
 
+  // Bifold card banks: one choice per pocket, e.g. L1..L3 and R1..R3 (1 = top).
+  function bankParts(n, v) { const o = {}; for (const side of ['L', 'R']) for (let i = 1; i <= n; i++) o[`pocket${side}${i}`] = v; return o; }
   // Each style lists the parts a customer can colour, and how it is drawn.
   const MODELS = {
     classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3,
-      parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', pocketsLeft: 'buttero.black', pocketsRight: 'buttero.black', thread: 'white' } },
+      parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', ...bankParts(3, 'buttero.black'), thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
-      parts: { exterior: 'buttero.blue', interior: 'pueblo.whisky', pocketsLeft: 'buttero.blue', pocketsRight: 'buttero.blue', thread: 'white' } },
+      parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
     vertical: { name: 'Vertical Cardholder', kind: 'vertical',
       labels: { exterior: 'Back panel' },
       parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
     cardholder: { name: 'Cardholder', kind: 'cardholder',
-      parts: { exterior: 'buttero.blue', pockets: 'pueblo.cognac', thread: 'white' } },
+      labels: { exterior: 'Body (centre slot)' },
+      parts: { exterior: 'buttero.blue', chFront1: 'pueblo.cognac', chFront2: 'pueblo.cognac', chBack1: 'pueblo.cognac', chBack2: 'pueblo.cognac', thread: 'white' } },
   };
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
-    pocketsLeft: ['Card pockets, left', LEATHERS], pocketsRight: ['Card pockets, right', LEATHERS],
-    pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS],
+    thread: ['Thread', THREADS],
+    chFront1: ['Front pocket, top', LEATHERS], chFront2: ['Front pocket, bottom', LEATHERS],
+    chBack1: ['Back pocket, top', LEATHERS], chBack2: ['Back pocket, bottom', LEATHERS],
     front1: ['Pocket 1 (top)', LEATHERS], front2: ['Pocket 2', LEATHERS], front3: ['Pocket 3', LEATHERS],
     front4: ['Pocket 4', LEATHERS], front5: ['Pocket 5 (bottom)', LEATHERS],
   };
 
   const byId = (list, id) => list.find(x => x[0] === id) || list[0];
+  for (let i = 1; i <= 4; i++) for (const [side, name] of [['L', 'Left'], ['R', 'Right']])
+    PART_INFO[`pocket${side}${i}`] = [`${name} pocket ${i}${i === 1 ? ' (top)' : ''}`, LEATHERS];
   const labelOf = (part) => (MODELS[state.model].labels || {})[part] || PART_INFO[part][0];
   const $ = (s) => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
@@ -154,11 +160,13 @@
     s += panel(id, `<path d="${outline}"/>`, int, finish('interior'));
     // card pockets, back to front, on each half, with a gap of lining showing at the fold
     const gap = 22, bw = half - gap;
-    [['pocketsLeft', X, X + bw], ['pocketsRight', X + half + gap, X + half + gap]].forEach(([part, px, inner]) => {
-      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + 28; // the card banks reach nearly the full height
-      const left = part === 'pocketsLeft';
+    [['L', X, X + bw], ['R', X + half + gap, X + half + gap]].forEach(([sideKey, px, inner]) => {
+      const n = m.pockets, step = 36, top0 = Y + 28; // the card banks reach nearly the full height
+      const left = sideKey === 'L';
+      let pe;
       for (let i = 0; i < n; i++) {
-        const top = top0 + i * step;
+        const top = top0 + i * step, part = `pocket${sideKey}${i + 1}`, c = colour(part);
+        pe = edgeOf(c);
         const shape = `<rect x="${px}" y="${top}" width="${bw}" height="${Y + H - top + 4}"/>`;
         s += `<g filter="url(#o-shadow)">${panel(id, shape, c, finish(part))}</g>`;
         s += `<line x1="${px}" y1="${top + 1}" x2="${px + bw}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
@@ -194,36 +202,36 @@
   }
 
   /* ---------- cardholder ---------- */
-  function drawCardholderFront() {
-    const id = 'o', W = 400, H = 270, X = 300, Y = 70, R = 16;
-    const back = colour('exterior'), pk = colour('pockets'), th = colour('thread'), edge = edgeOf(back);
-    const outline = roundRect(X, Y, W, H, R);
-    let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
-    s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
-    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, back, finish('exterior'));
-    // two flat-topped front pockets
-    [Y + 62, Y + 118].forEach((top) => {
-      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pk, finish('pockets'))}</g>`;
-      s += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pk)}" stroke-width="2.6"/>`;
-    });
-    s += `</g>`;
-    const i = 10, r = R - 7;
-    s += stitch(`M${X + i},${Y + 70} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 70}`, th);
-    s += `<path d="${outline}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
-    return { viewBox: '0 0 1000 400', svg: s };
-  }
-  function drawCardholderBack() {
-    const id = 'c', W = 400, H = 270, X = 60, Y = 40, R = 16;
-    const back = colour('exterior'), th = colour('thread'), edge = edgeOf(back);
-    const outline = roundRect(X, Y, W, H, R);
-    let s = defs(id) + `<g filter="url(#c-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
-    s += panel(id, `<path d="${outline}"/>`, back, finish('exterior'));
-    const i = 10, r = R - 7;
-    s += stitch(`M${X + i},${Y + 70} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 70}`, th);
-    s += stamp(id, X + W / 2 - 45, Y + 70, 90, back);
-    s += initials(X + W / 2, Y + H - 40, 28, back, 'middle');
-    s += `<path d="${outline}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
-    return { viewBox: '0 0 520 350', svg: s };
+  // Cardholder: 2 pockets on each face plus the centre slot (5 pockets); front and back side by side.
+  function drawCardholder() {
+    const id = 'o', W = 370, H = 250, Y = 40, R = 16;
+    const body = colour('exterior'), th = colour('thread');
+    let s = defs(id);
+    const card = (X, side) => {
+      const outline = roundRect(X, Y, W, H, R), cid = `o-clip-${side}`;
+      let c = `<clipPath id="${cid}"><path d="${outline}"/></clipPath>`;
+      c += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(body, -0.2)}"/></g>`;
+      c += `<g clip-path="url(#${cid})">` + panel(id, `<path d="${outline}"/>`, body, finish('exterior'));
+      const parts = side === 'front' ? ['chFront1', 'chFront2'] : ['chBack1', 'chBack2'];
+      [[parts[0], Y + 58], [parts[1], Y + 110]].forEach(([part, top]) => {
+        const pc = colour(part);
+        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pc, finish(part))}</g>`;
+        c += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pc)}" stroke-width="2.6"/>`;
+      });
+      c += `</g>`;
+      const i = 10, r = R - 7;
+      c += stitch(`M${X + i},${Y + 66} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 66}`, th);
+      if (side === 'back') {
+        const low = colour(parts[1]);
+        c += stamp(`${id}-${side}`, X + W / 2 - 30, Y + 128, 60, low);
+        c += initials(X + W / 2, Y + H - 26, 24, low, 'middle');
+      }
+      c += `<path d="${outline}" fill="none" stroke="${edgeOf(body)}" stroke-width="3.2"/>`;
+      c += `<text x="${X + W / 2}" y="${Y + H + 34}" text-anchor="middle" fill="#a9b0a7" font-family="Inter,system-ui,sans-serif" font-size="15" letter-spacing="2.5">${side.toUpperCase()}</text>`;
+      return c;
+    };
+    s += card(85, 'front') + card(545, 'back');
+    return { viewBox: '0 0 1000 340', svg: s };
   }
 
   /* ---------- vertical cardholder: 5 stepped pockets on the front, a middle pocket behind them, plain back ---------- */
@@ -262,14 +270,13 @@
   /* ---------- render ---------- */
   function render() {
     const m = MODELS[state.model];
-    const vertical = m.kind === 'vertical';
-    const open = m.kind === 'bifold' ? drawBifoldOpen(m) : vertical ? drawVertical() : drawCardholderFront();
-    const closed = m.kind === 'bifold' ? drawBifoldClosed() : vertical ? { viewBox: '0 0 10 10', svg: '' } : drawCardholderBack();
+    const vertical = m.kind !== 'bifold'; // cardholders show front and back side by side in one view
+    const open = m.kind === 'bifold' ? drawBifoldOpen(m) : m.kind === 'vertical' ? drawVertical() : drawCardholder();
+    const closed = m.kind === 'bifold' ? drawBifoldClosed() : { viewBox: '0 0 10 10', svg: '' };
     for (const [el, d] of [[$('#wb-open'), open], [$('#wb-closed'), closed]]) {
       el.setAttribute('viewBox', d.viewBox);
       el.innerHTML = d.svg;
     }
-    // The vertical cardholder shows front and back side by side in one view.
     const labels = document.querySelectorAll('.wb-view-label');
     labels[0].textContent = m.kind === 'bifold' ? 'Inside' : vertical ? 'Front and back' : 'Front';
     labels[1].textContent = m.kind === 'bifold' ? 'Outside' : 'Back';
@@ -315,8 +322,8 @@
       // keep colours the customer already picked where the new style has the same part
       const keep = state.parts; state.parts = { ...MODELS[state.model].parts };
       for (const p of Object.keys(state.parts)) if (keep[p]) state.parts[p] = keep[p];
-      if (state.model === 'cardholder' && keep.pocketsLeft) state.parts.pockets = keep.pocketsLeft;
-      if (state.model === 'cardholder' && keep.front1) state.parts.pockets = keep.front1;
+      // Sentinel's 4th pocket takes the colour of the Classic's 3rd
+      if (keep.pocketL3) for (const k of ['L', 'R']) if (`pocket${k}4` in state.parts && !keep[`pocket${k}4`]) state.parts[`pocket${k}4`] = keep[`pocket${k}3`];
       buildControls(); render(); return;
     }
     const lt = e.target.closest('.wb-ltype');
@@ -359,6 +366,8 @@
   function loadState() {
     const q = new URLSearchParams(location.hash.slice(1));
     if (q.get('m') && MODELS[q.get('m')]) { state.model = q.get('m'); state.parts = { ...MODELS[state.model].parts }; }
+    const legacy = { pocketsLeft: /^pocketL/, pocketsRight: /^pocketR/, pockets: /^chFront/ };
+    for (const [old, re] of Object.entries(legacy)) if (q.get(old)) for (const p of Object.keys(state.parts)) if (re.test(p) && !q.get(p)) q.set(p, q.get(old));
     for (const p of Object.keys(state.parts)) {
       let v = q.get(p); const list = PART_INFO[p][1];
       if (v && list === LEATHERS && !v.includes('.')) v = 'buttero.' + v; // links made before leathers were split by type
@@ -389,7 +398,7 @@
         const img = new Image(); img.onload = () => res(img); img.onerror = rej;
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
       });
-      const single = MODELS[state.model].kind === 'vertical'; // front and back are already in one view
+      const single = MODELS[state.model].kind !== 'bifold'; // front and back are already in one view
       const a = await toImg($('#wb-open'), 1600), b = single ? null : await toImg($('#wb-closed'), 800);
       const pad = 60, c = document.createElement('canvas');
       c.width = 1600 + pad * 2; c.height = a.height + (b ? b.height + pad : 0) + pad * 2 + 70;
