@@ -3,7 +3,8 @@
 (function () {
   // Leathers by tannery line. Each colour: [id, name, hex, sampled?]. sampled = true once the colour was
   // taken from a real swatch photo; the rest are placeholders to replace.
-  // finish: 'smooth' draws a slight sheen (Buttero); 'rustic' draws a matte, brushed surface (Pueblo).
+  // finish: 'smooth' draws a slight sheen (Buttero); 'rustic' a matte, brushed surface (Pueblo);
+  // 'metallic' a pebbled goatskin grain with a metallic shimmer (Chèvre Sully Tuning).
   const LEATHER_TYPES = {
     buttero: { name: 'Buttero', finish: 'smooth', colours: [
       ['black', 'Black', '#2e2e2e', true], ['blue', 'Blue', '#023370', true],
@@ -12,8 +13,14 @@
       ['orange', 'Orange', '#c4632b'], ['yellow', 'Yellow', '#c49a32'], ['green', 'Green', '#2f4c34'],
     ] },
     pueblo: { name: 'Pueblo', finish: 'rustic', colours: [
-      ['black', 'Black', '#2a2826'], ['cognac', 'Cognac', '#9a5a32'], ['whisky', 'Whisky', '#b47b45'],
-      ['tobacco', 'Tobacco', '#6b4429'], ['olive', 'Olive', '#5f6337'], ['navy', 'Navy', '#2a3550'],
+      ['cognac', 'Cognac', '#ce8a44', true], ['olmo', 'Olmo', '#a2582b', true], ['sienna', 'Sienna', '#a25a3e', true],
+      ['walnut', 'Walnut', '#815539', true], ['tobacco', 'Tobacco', '#7b5844', true], ['violet', 'Violet', '#463c5e', true],
+      ['emerald', 'Emerald', '#7d8554', true], ['sapphire', 'Sapphire', '#586c7a', true],
+      ['black', 'Black', '#2a2826'], ['whisky', 'Whisky', '#b47b45'],
+      ['olive', 'Olive', '#5f6337'], ['navy', 'Navy', '#2a3550'],
+    ] },
+    chevre: { name: 'Chèvre Sully Tuning', finish: 'metallic', colours: [
+      ['siren', 'Siren', '#185e80', true],
     ] },
   };
   // Flat list used for lookups: id 'buttero.black', name 'Buttero – Black'.
@@ -78,6 +85,21 @@
         <feComposite in="lt" in2="SourceAlpha" operator="in" result="lm"/>
         <feBlend in="SourceGraphic" in2="lm" mode="multiply"/>
       </filter>
+      <filter id="${id}-grain-metallic" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="11" result="n"/>
+        <feSpecularLighting in="n" surfaceScale="0.9" specularConstant="0.6" specularExponent="22" lighting-color="#fff" result="sp"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting>
+        <feComposite in="sp" in2="SourceAlpha" operator="in" result="spm"/>
+        <feDiffuseLighting in="n" surfaceScale="0.8" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="55"/></feDiffuseLighting>
+        <feComponentTransfer in="l" result="lt"><feFuncR type="linear" slope="0.45" intercept="0.62"/><feFuncG type="linear" slope="0.45" intercept="0.62"/><feFuncB type="linear" slope="0.45" intercept="0.62"/></feComponentTransfer>
+        <feComposite in="lt" in2="SourceAlpha" operator="in" result="lm"/>
+        <feBlend in="SourceGraphic" in2="lm" mode="multiply" result="base"/>
+        <feComponentTransfer in="spm" result="spd"><feFuncA type="linear" slope="0.12"/></feComponentTransfer>
+        <feBlend in="spd" in2="base" mode="screen"/>
+      </filter>
+      <linearGradient id="${id}-sheen-metallic" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".02"/><stop offset=".32" stop-color="#fff" stop-opacity=".13"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".7" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
+      </linearGradient>
       <linearGradient id="${id}-sheen-rustic" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".16"/>
       </linearGradient>
@@ -96,7 +118,7 @@
   }
   // A leather panel: base colour with grain, plus a sheen (smooth) or a matte, brushed look (rustic).
   const panel = (id, shape, fill, fin = 'smooth') => {
-    const k = fin === 'rustic' ? '-rustic' : '';
+    const k = fin === 'smooth' ? '' : '-' + fin;
     return `<g><g filter="url(#${id}-grain${k})">${shape.replace('/>', ` fill="${fill}"/>`)}</g>${shape.replace('/>', ` fill="url(#${id}-sheen${k})"/>`)}</g>`;
   };
   // Saddle stitching: a dark hole line under a dashed thread line.
@@ -284,7 +306,7 @@
         <div class="wb-ltypes" role="radiogroup" aria-label="${label} leather">${Object.entries(LEATHER_TYPES).map(([t, L]) =>
           `<button type="button" class="wb-ltype" role="radio" aria-checked="${t === type}" data-part="${part}" data-ltype="${t}">${L.name}</button>`).join('')}</div>
         <div class="wb-swatches" role="radiogroup" aria-label="${label} colour">${LEATHERS.filter(x => x[3] === type).map(([id, name, hex, t, short]) =>
-          `<button type="button" class="wb-swatch${t === 'pueblo' ? ' is-rustic' : ''}" role="radio" aria-checked="${id === cur[0]}" aria-label="${name}" title="${short}" data-part="${part}" data-value="${id}" style="background-color:${hex}"></button>`).join('')}</div></fieldset>`;
+          `<button type="button" class="wb-swatch is-${LEATHER_TYPES[t].finish}" role="radio" aria-checked="${id === cur[0]}" aria-label="${name}" title="${short}" data-part="${part}" data-value="${id}" style="background-color:${hex}"></button>`).join('')}</div></fieldset>`;
     }).join('');
   }
 
