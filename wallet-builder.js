@@ -1,14 +1,24 @@
 /* Wallet builder: draws a rough SVG mockup of a wallet from the chosen leathers and thread.
-   To add or rename colours, edit LEATHERS / THREADS. To add a style, add an entry to MODELS. */
+   To add or rename leathers and colours, edit LEATHER_TYPES / THREADS. To add a style, add an entry to MODELS. */
 (function () {
-  const LEATHERS = [
-    ['natural', 'Natural veg-tan', '#d6b086'], ['tan', 'Tan', '#c08550'], ['saddle', 'Saddle', '#a3622f'],
-    ['chestnut', 'Chestnut', '#86482a'], ['brown', 'Dark brown', '#4d3021'], ['black', 'Buttero – Black', '#2e2e2e'],
-    ['oxblood', 'Oxblood', '#5e2024'], ['red', 'Red', '#9a2c2c'], ['orange', 'Orange', '#c4632b'],
-    ['mustard', 'Mustard', '#c49a32'], ['olive', 'Olive', '#5f6337'], ['forest', 'Forest green', '#2f4c34'],
-    ['teal', 'Teal', '#215e5e'], ['blue', 'Buttero – Blue', '#023370'], ['navy', 'Navy', '#212d47'],
-    ['purple', 'Purple', '#4d3359'], ['grey', 'Grey', '#6e6c68'],
-  ];
+  // Leathers by tannery line. Each colour: [id, name, hex, sampled?]. sampled = true once the colour was
+  // taken from a real swatch photo; the rest are placeholders to replace.
+  // finish: 'smooth' draws a slight sheen (Buttero); 'rustic' draws a matte, brushed surface (Pueblo).
+  const LEATHER_TYPES = {
+    buttero: { name: 'Buttero', finish: 'smooth', colours: [
+      ['black', 'Black', '#2e2e2e', true], ['blue', 'Blue', '#023370', true],
+      ['natural', 'Natural', '#d6b086'], ['tan', 'Tan', '#c08550'], ['cognac', 'Cognac', '#a3622f'],
+      ['brown', 'Dark brown', '#4d3021'], ['red', 'Red', '#9a2c2c'], ['burgundy', 'Burgundy', '#5e2024'],
+      ['orange', 'Orange', '#c4632b'], ['yellow', 'Yellow', '#c49a32'], ['green', 'Green', '#2f4c34'],
+    ] },
+    pueblo: { name: 'Pueblo', finish: 'rustic', colours: [
+      ['black', 'Black', '#2a2826'], ['cognac', 'Cognac', '#9a5a32'], ['whisky', 'Whisky', '#b47b45'],
+      ['tobacco', 'Tobacco', '#6b4429'], ['olive', 'Olive', '#5f6337'], ['navy', 'Navy', '#2a3550'],
+    ] },
+  };
+  // Flat list used for lookups: id 'buttero.black', name 'Buttero – Black'.
+  const LEATHERS = Object.entries(LEATHER_TYPES).flatMap(([t, L]) =>
+    L.colours.map(([id, name, hex]) => [`${t}.${id}`, `${L.name} – ${name}`, hex, t, name]));
   const THREADS = [
     ['white', 'White', '#f1eee6'], ['natural', 'Natural', '#e0cfab'], ['yellow', 'Yellow', '#dfb23a'],
     ['orange', 'Orange', '#d8772f'], ['red', 'Red', '#b8352f'], ['brown', 'Brown', '#6a4229'],
@@ -19,19 +29,25 @@
   // Each style lists the parts a customer can colour, and how it is drawn.
   const MODELS = {
     classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3,
-      parts: { exterior: 'forest', interior: 'tan', pocketsLeft: 'forest', pocketsRight: 'forest', thread: 'white' } },
+      parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', pocketsLeft: 'buttero.black', pocketsRight: 'buttero.black', thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
-      parts: { exterior: 'navy', interior: 'tan', pocketsLeft: 'orange', pocketsRight: 'orange', thread: 'white' } },
+      parts: { exterior: 'buttero.blue', interior: 'pueblo.whisky', pocketsLeft: 'buttero.blue', pocketsRight: 'buttero.blue', thread: 'white' } },
+    vertical: { name: 'Vertical Cardholder', kind: 'vertical',
+      labels: { exterior: 'Body (centre slot)' },
+      parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', back1: 'pueblo.cognac', back2: 'buttero.blue', thread: 'white' } },
     cardholder: { name: 'Cardholder', kind: 'cardholder',
-      parts: { exterior: 'forest', pockets: 'forest', thread: 'white' } },
+      parts: { exterior: 'buttero.blue', pockets: 'pueblo.cognac', thread: 'white' } },
   };
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     pocketsLeft: ['Card pockets, left', LEATHERS], pocketsRight: ['Card pockets, right', LEATHERS],
     pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS],
+    front1: ['Front pocket, upper', LEATHERS], front2: ['Front pocket, lower', LEATHERS],
+    back1: ['Back pocket, upper', LEATHERS], back2: ['Back pocket, lower', LEATHERS],
   };
 
   const byId = (list, id) => list.find(x => x[0] === id) || list[0];
+  const labelOf = (part) => (MODELS[state.model].labels || {})[part] || PART_INFO[part][0];
   const $ = (s) => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', mark: true };
@@ -41,6 +57,7 @@
   const hexToRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const shade = (hex, amt) => '#' + hexToRgb(hex).map(c => Math.max(0, Math.min(255, Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt)))).map(c => c.toString(16).padStart(2, '0')).join('');
   const colour = (part) => byId(PART_INFO[part][1], state.parts[part])[2];
+  const finish = (part) => LEATHER_TYPES[byId(LEATHERS, state.parts[part])[3]].finish;
   // Edges are burnished: a darker shade of the leather they belong to.
   const edgeOf = (hex) => shade(hex, -0.45);
 
@@ -54,6 +71,16 @@
         <feComposite in="lt" in2="SourceAlpha" operator="in" result="lm"/>
         <feBlend in="SourceGraphic" in2="lm" mode="multiply"/>
       </filter>
+      <filter id="${id}-grain-rustic" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="2.4 0.32" numOctaves="3" seed="3" result="n"/>
+        <feDiffuseLighting in="n" surfaceScale="0.9" lighting-color="#fff" result="l"><feDistantLight azimuth="250" elevation="52"/></feDiffuseLighting>
+        <feComponentTransfer in="l" result="lt"><feFuncR type="linear" slope="0.62" intercept="0.56"/><feFuncG type="linear" slope="0.62" intercept="0.56"/><feFuncB type="linear" slope="0.62" intercept="0.56"/></feComponentTransfer>
+        <feComposite in="lt" in2="SourceAlpha" operator="in" result="lm"/>
+        <feBlend in="SourceGraphic" in2="lm" mode="multiply"/>
+      </filter>
+      <linearGradient id="${id}-sheen-rustic" x1="0" y1="0" x2="0.35" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".5" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".16"/>
+      </linearGradient>
       <linearGradient id="${id}-sheen" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/>
       </linearGradient>
@@ -67,8 +94,11 @@
       <filter id="${id}-drop" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".55"/></filter>
     </defs>`;
   }
-  // A leather panel: base colour with grain, plus a soft sheen.
-  const panel = (id, shape, fill, extra = '') => `<g ${extra}><g filter="url(#${id}-grain)">${shape.replace('/>', ` fill="${fill}"/>`)}</g>${shape.replace('/>', ` fill="url(#${id}-sheen)"/>`)}</g>`;
+  // A leather panel: base colour with grain, plus a sheen (smooth) or a matte, brushed look (rustic).
+  const panel = (id, shape, fill, fin = 'smooth') => {
+    const k = fin === 'rustic' ? '-rustic' : '';
+    return `<g><g filter="url(#${id}-grain${k})">${shape.replace('/>', ` fill="${fill}"/>`)}</g>${shape.replace('/>', ` fill="url(#${id}-sheen${k})"/>`)}</g>`;
+  };
   // Saddle stitching: a dark hole line under a dashed thread line.
   const stitch = (d, thread) => `<path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="3.2" stroke-dasharray="6.5 5" stroke-linecap="round" transform="translate(.6 .8)"/>`
     + `<path d="${d}" fill="none" stroke="${thread}" stroke-width="2.3" stroke-dasharray="6.5 5" stroke-linecap="round"/>`;
@@ -99,14 +129,14 @@
     let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
     s += `<g clip-path="url(#o-clip)">`;
-    s += panel(id, `<path d="${outline}"/>`, int);
+    s += panel(id, `<path d="${outline}"/>`, int, finish('interior'));
     // card pockets, back to front, on each half
     [['pocketsLeft', X], ['pocketsRight', X + half]].forEach(([part, px]) => {
       const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + H - 70 - step * (n - 1) - 60;
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step;
         const shape = `<rect x="${px}" y="${top}" width="${half}" height="${Y + H - top + 4}"/>`;
-        s += `<g filter="url(#o-shadow)">${panel(id, shape, c)}</g>`;
+        s += `<g filter="url(#o-shadow)">${panel(id, shape, c, finish(part))}</g>`;
         s += `<line x1="${px}" y1="${top + 1}" x2="${px + half}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
         s += `<line x1="${px}" y1="${top + 3}" x2="${px + half}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       }
@@ -126,7 +156,7 @@
     // the fold (spine) is on the left: square there, rounded on the open edge
     const outline = `M${X + 6},${Y} H${X + W - R} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} H${X + 6} Q${X},${Y + H} ${X},${Y + H - 6} V${Y + 6} Q${X},${Y} ${X + 6},${Y} Z`;
     let s = defs(id) + `<g filter="url(#c-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
-    s += panel(id, `<path d="${outline}"/>`, ext);
+    s += panel(id, `<path d="${outline}"/>`, ext, finish('exterior'));
     s += `<path d="${outline}" fill="url(#c-spine)"/>`;
     const i = 10, r = R - 8;
     s += stitch(`M${X + 2},${Y + i} H${X + W - i - r} Q${X + W - i},${Y + i} ${X + W - i},${Y + i + r} V${Y + H - i - r} Q${X + W - i},${Y + H - i} ${X + W - i - r},${Y + H - i} H${X + 2}`, th);
@@ -145,10 +175,10 @@
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
-    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, back);
+    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, back, finish('exterior'));
     // two flat-topped front pockets
     [Y + 62, Y + 118].forEach((top) => {
-      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pk)}</g>`;
+      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pk, finish('pockets'))}</g>`;
       s += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pk)}" stroke-width="2.6"/>`;
     });
     s += `</g>`;
@@ -162,7 +192,7 @@
     const back = colour('exterior'), th = colour('thread'), edge = edgeOf(back);
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<g filter="url(#c-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
-    s += panel(id, `<path d="${outline}"/>`, back);
+    s += panel(id, `<path d="${outline}"/>`, back, finish('exterior'));
     const i = 10, r = R - 7;
     s += stitch(`M${X + i},${Y + 70} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 70}`, th);
     s += stamp(id, X + W / 2 - 45, Y + 70, 90, back);
@@ -171,17 +201,55 @@
     return { viewBox: '0 0 520 350', svg: s };
   }
 
+  /* ---------- vertical cardholder: 2 stepped pockets each side + centre slot ---------- */
+  function drawVertical() {
+    const id = 'o', W = 250, H = 390, Y = 45, R = 16;
+    const body = colour('exterior'), th = colour('thread');
+    let s = defs(id);
+    const card = (X, side) => {
+      const outline = roundRect(X, Y, W, H, R), cid = `o-clip-${side}`;
+      let c = `<clipPath id="${cid}"><path d="${outline}"/></clipPath>`;
+      c += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(body, -0.2)}"/></g>`;
+      c += `<g clip-path="url(#${cid})">` + panel(id, `<path d="${outline}"/>`, body, finish('exterior'));
+      // centre slot opening at the top
+      c += `<rect x="${X}" y="${Y}" width="${W}" height="10" fill="rgba(0,0,0,.28)"/>`;
+      const parts = side === 'front' ? ['front1', 'front2'] : ['back1', 'back2'];
+      [[parts[0], Y + 118], [parts[1], Y + 196]].forEach(([part, top]) => {
+        const pc = colour(part);
+        c += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pc, finish(part))}</g>`;
+        c += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pc)}" stroke-width="2.6"/>`;
+      });
+      c += `</g>`;
+      const i = 10, r = R - 7;
+      c += stitch(`M${X + i},${Y + 24} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 24}`, th);
+      if (side === 'back') {
+        const low = colour(parts[1]);
+        c += stamp(`${id}-${side}`, X + W / 2 - 36, Y + 240, 72, low);
+        c += initials(X + W / 2, Y + H - 36, 26, low, 'middle');
+      }
+      c += `<path d="${outline}" fill="none" stroke="${edgeOf(body)}" stroke-width="3.2"/>`;
+      c += `<text x="${X + W / 2}" y="${Y + H + 34}" text-anchor="middle" fill="#a9b0a7" font-family="Inter,system-ui,sans-serif" font-size="15" letter-spacing="2.5">${side.toUpperCase()}</text>`;
+      return c;
+    };
+    s += card(170, 'front') + card(580, 'back');
+    return { viewBox: '0 0 1000 480', svg: s };
+  }
+
   /* ---------- render ---------- */
   function render() {
     const m = MODELS[state.model];
-    const open = m.kind === 'bifold' ? drawBifoldOpen(m) : drawCardholderFront();
-    const closed = m.kind === 'bifold' ? drawBifoldClosed() : drawCardholderBack();
+    const vertical = m.kind === 'vertical';
+    const open = m.kind === 'bifold' ? drawBifoldOpen(m) : vertical ? drawVertical() : drawCardholderFront();
+    const closed = m.kind === 'bifold' ? drawBifoldClosed() : vertical ? { viewBox: '0 0 10 10', svg: '' } : drawCardholderBack();
     for (const [el, d] of [[$('#wb-open'), open], [$('#wb-closed'), closed]]) {
       el.setAttribute('viewBox', d.viewBox);
       el.innerHTML = d.svg;
     }
-    document.querySelectorAll('.wb-view-label')[0].textContent = m.kind === 'bifold' ? 'Inside' : 'Front';
-    document.querySelectorAll('.wb-view-label')[1].textContent = m.kind === 'bifold' ? 'Outside' : 'Back';
+    // The vertical cardholder shows front and back side by side in one view.
+    const labels = document.querySelectorAll('.wb-view-label');
+    labels[0].textContent = m.kind === 'bifold' ? 'Inside' : vertical ? 'Front and back' : 'Front';
+    labels[1].textContent = m.kind === 'bifold' ? 'Outside' : 'Back';
+    labels[1].hidden = vertical; $('#wb-closed').style.display = vertical ? 'none' : '';
     $('#wb-summary').innerHTML = `<strong>${m.name}</strong><br>` + summaryLines().map(l => l.replace(/^([^:]+):/, '<strong>$1:</strong>')).join('<br>');
     const notes = `Wallet builder design: ${m.name}\n${summaryLines().join('\n')}\nDesign link: ${shareUrl()}`;
     $('#wb-request').href = `commissions.html?product=${encodeURIComponent(m.name + ' (custom colours)')}&type=${encodeURIComponent('Wallet / card holder')}&notes=${encodeURIComponent(notes)}`;
@@ -189,7 +257,7 @@
   }
   function summaryLines() {
     const m = MODELS[state.model];
-    const lines = Object.keys(m.parts).map(p => `${PART_INFO[p][0]}: ${byId(PART_INFO[p][1], state.parts[p])[1]}`);
+    const lines = Object.keys(m.parts).map(p => `${labelOf(p)}: ${byId(PART_INFO[p][1], state.parts[p])[1]}`);
     if (state.initials.trim()) lines.push(`Initials: ${state.initials.trim().toUpperCase()}`);
     lines.push(`Maker's mark: ${state.mark ? 'yes' : 'no'}`);
     return lines;
@@ -199,12 +267,20 @@
     $('#wb-models').innerHTML = Object.entries(MODELS).map(([key, m]) => `<button type="button" class="wb-model" data-model="${key}" aria-pressed="${key === state.model}">${m.name}</button>`).join('');
     const m = MODELS[state.model];
     $('#wb-parts').innerHTML = Object.keys(m.parts).map(part => {
-      const [label, list] = PART_INFO[part];
+      const list = PART_INFO[part][1], label = labelOf(part);
       const cur = byId(list, state.parts[part]);
-      const isThread = list !== LEATHERS;
+      if (list !== LEATHERS) {
+        return `<fieldset class="wb-group"><legend>${label} <span class="wb-choice" data-choice="${part}">${cur[1]}</span></legend>
+          <div class="wb-swatches" role="radiogroup" aria-label="${label}">${list.map(([id, name, hex]) =>
+            `<button type="button" class="wb-swatch is-thread" role="radio" aria-checked="${id === cur[0]}" aria-label="${name}" title="${name}" data-part="${part}" data-value="${id}" style="background:${hex}"></button>`).join('')}</div></fieldset>`;
+      }
+      // Leather panels: choose the leather first, then one of its colours.
+      const type = cur[3];
       return `<fieldset class="wb-group"><legend>${label} <span class="wb-choice" data-choice="${part}">${cur[1]}</span></legend>
-        <div class="wb-swatches" role="radiogroup" aria-label="${label}">${list.map(([id, name, hex]) =>
-          `<button type="button" class="wb-swatch${isThread ? ' is-thread' : ''}" role="radio" aria-checked="${id === cur[0]}" aria-label="${name}" title="${name}" data-part="${part}" data-value="${id}" style="background:${hex}"></button>`).join('')}</div></fieldset>`;
+        <div class="wb-ltypes" role="radiogroup" aria-label="${label} leather">${Object.entries(LEATHER_TYPES).map(([t, L]) =>
+          `<button type="button" class="wb-ltype" role="radio" aria-checked="${t === type}" data-part="${part}" data-ltype="${t}">${L.name}</button>`).join('')}</div>
+        <div class="wb-swatches" role="radiogroup" aria-label="${label} colour">${LEATHERS.filter(x => x[3] === type).map(([id, name, hex, t, short]) =>
+          `<button type="button" class="wb-swatch${t === 'pueblo' ? ' is-rustic' : ''}" role="radio" aria-checked="${id === cur[0]}" aria-label="${name}" title="${short}" data-part="${part}" data-value="${id}" style="background-color:${hex}"></button>`).join('')}</div></fieldset>`;
     }).join('');
   }
 
@@ -216,7 +292,17 @@
       const keep = state.parts; state.parts = { ...MODELS[state.model].parts };
       for (const p of Object.keys(state.parts)) if (keep[p]) state.parts[p] = keep[p];
       if (state.model === 'cardholder' && keep.pocketsLeft) state.parts.pockets = keep.pocketsLeft;
+      if (state.model === 'cardholder' && keep.front1) state.parts.pockets = keep.front1;
       buildControls(); render(); return;
+    }
+    const lt = e.target.closest('.wb-ltype');
+    if (lt) {
+      const part = lt.dataset.part, curName = byId(LEATHERS, state.parts[part])[4];
+      const opts = LEATHERS.filter(x => x[3] === lt.dataset.ltype);
+      state.parts[part] = (opts.find(x => x[4] === curName) || opts[0])[0];
+      buildControls(); render();
+      document.querySelector(`.wb-ltype[data-part="${part}"][data-ltype="${lt.dataset.ltype}"]`).focus();
+      return;
     }
     const sw = e.target.closest('.wb-swatch');
     if (sw) {
@@ -228,7 +314,7 @@
   });
   // Arrow keys move between swatches in a group.
   document.addEventListener('keydown', (e) => {
-    const sw = e.target.closest && e.target.closest('.wb-swatch');
+    const sw = e.target.closest && e.target.closest('.wb-swatch, .wb-ltype');
     if (!sw || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     const all = [...sw.parentElement.children], i = all.indexOf(sw);
@@ -249,7 +335,11 @@
   function loadState() {
     const q = new URLSearchParams(location.hash.slice(1));
     if (q.get('m') && MODELS[q.get('m')]) { state.model = q.get('m'); state.parts = { ...MODELS[state.model].parts }; }
-    for (const p of Object.keys(state.parts)) { const v = q.get(p); if (v && PART_INFO[p][1].some(x => x[0] === v)) state.parts[p] = v; }
+    for (const p of Object.keys(state.parts)) {
+      let v = q.get(p); const list = PART_INFO[p][1];
+      if (v && list === LEATHERS && !v.includes('.')) v = 'buttero.' + v; // links made before leathers were split by type
+      if (v && list.some(x => x[0] === v)) state.parts[p] = v;
+    }
     if (q.get('i')) state.initials = q.get('i').replace(/[^a-z0-9&.\- ]/gi, '').slice(0, 3);
     if (q.get('mark') === '0') state.mark = false;
     $('#wb-initials').value = state.initials; $('#wb-mark').checked = state.mark;
@@ -275,12 +365,13 @@
         const img = new Image(); img.onload = () => res(img); img.onerror = rej;
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
       });
-      const a = await toImg($('#wb-open'), 1600), b = await toImg($('#wb-closed'), 800);
+      const single = MODELS[state.model].kind === 'vertical'; // front and back are already in one view
+      const a = await toImg($('#wb-open'), 1600), b = single ? null : await toImg($('#wb-closed'), 800);
       const pad = 60, c = document.createElement('canvas');
-      c.width = 1600 + pad * 2; c.height = a.height + b.height + pad * 3 + 70;
+      c.width = 1600 + pad * 2; c.height = a.height + (b ? b.height + pad : 0) + pad * 2 + 70;
       const g = c.getContext('2d');
       g.fillStyle = '#0d1410'; g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(a, pad, pad); g.drawImage(b, (c.width - b.width) / 2, a.height + pad * 2);
+      g.drawImage(a, pad, pad); if (b) g.drawImage(b, (c.width - b.width) / 2, a.height + pad * 2);
       g.fillStyle = '#e9e2d2'; g.font = '28px Georgia, serif';
       g.fillText(`Rogue Artisan · ${MODELS[state.model].name}`, pad, c.height - pad);
       const link = document.createElement('a');
