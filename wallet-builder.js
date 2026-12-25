@@ -1,5 +1,5 @@
-/* Wallet builder: draws a rough SVG mockup of a wallet from the chosen leathers, thread and edge paint.
-   To add or rename colours, edit LEATHERS / THREADS / EDGES. To add a style, add an entry to MODELS. */
+/* Wallet builder: draws a rough SVG mockup of a wallet from the chosen leathers and thread.
+   To add or rename colours, edit LEATHERS / THREADS. To add a style, add an entry to MODELS. */
 (function () {
   const LEATHERS = [
     ['natural', 'Natural veg-tan', '#d6b086'], ['tan', 'Tan', '#c08550'], ['saddle', 'Saddle', '#a3622f'],
@@ -15,24 +15,20 @@
     ['black', 'Black', '#161616'], ['navy', 'Navy', '#26344f'], ['blue', 'Blue', '#4377b8'],
     ['green', 'Green', '#43804c'], ['grey', 'Grey', '#9b9994'],
   ];
-  const EDGES = [
-    ['burnished', 'Burnished (natural)', '#b98a5c'], ['black', 'Black', '#1b1a19'], ['brown', 'Dark brown', '#43291b'],
-    ['oxblood', 'Oxblood', '#521c20'], ['navy', 'Navy', '#1e2840'], ['green', 'Green', '#2a4430'], ['tan', 'Tan', '#b47a45'],
-  ];
 
   // Each style lists the parts a customer can colour, and how it is drawn.
   const MODELS = {
     classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3,
-      parts: { exterior: 'forest', interior: 'tan', pocketsLeft: 'forest', pocketsRight: 'forest', thread: 'white', edge: 'black' } },
+      parts: { exterior: 'forest', interior: 'tan', pocketsLeft: 'forest', pocketsRight: 'forest', thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
-      parts: { exterior: 'navy', interior: 'tan', pocketsLeft: 'orange', pocketsRight: 'orange', thread: 'white', edge: 'black' } },
+      parts: { exterior: 'navy', interior: 'tan', pocketsLeft: 'orange', pocketsRight: 'orange', thread: 'white' } },
     cardholder: { name: 'Cardholder', kind: 'cardholder',
-      parts: { exterior: 'forest', pockets: 'forest', thread: 'white', edge: 'black' } },
+      parts: { exterior: 'forest', pockets: 'forest', thread: 'white' } },
   };
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     pocketsLeft: ['Card pockets, left', LEATHERS], pocketsRight: ['Card pockets, right', LEATHERS],
-    pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS], edge: ['Edge paint', EDGES],
+    pockets: ['Front pockets', LEATHERS], thread: ['Thread', THREADS],
   };
 
   const byId = (list, id) => list.find(x => x[0] === id) || list[0];
@@ -45,6 +41,8 @@
   const hexToRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const shade = (hex, amt) => '#' + hexToRgb(hex).map(c => Math.max(0, Math.min(255, Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt)))).map(c => c.toString(16).padStart(2, '0')).join('');
   const colour = (part) => byId(PART_INFO[part][1], state.parts[part])[2];
+  // Edges are burnished: a darker shade of the leather they belong to.
+  const edgeOf = (hex) => shade(hex, -0.45);
 
   /* ---------- shared SVG defs: leather grain, sheen, shadows ---------- */
   function defs(id) {
@@ -96,7 +94,7 @@
   /* ---------- bifold ---------- */
   function drawBifoldOpen(m) {
     const id = 'o', W = 880, H = 380, X = 60, Y = 50, R = 18, half = W / 2;
-    const ext = colour('exterior'), int = colour('interior'), th = colour('thread'), edge = colour('edge');
+    const ext = colour('exterior'), int = colour('interior'), th = colour('thread'), edge = edgeOf(ext);
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
@@ -104,12 +102,12 @@
     s += panel(id, `<path d="${outline}"/>`, int);
     // card pockets, back to front, on each half
     [['pocketsLeft', X], ['pocketsRight', X + half]].forEach(([part, px]) => {
-      const c = colour(part), n = m.pockets, step = 36, top0 = Y + H - 70 - step * (n - 1) - 60;
+      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + H - 70 - step * (n - 1) - 60;
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step;
         const shape = `<rect x="${px}" y="${top}" width="${half}" height="${Y + H - top + 4}"/>`;
         s += `<g filter="url(#o-shadow)">${panel(id, shape, c)}</g>`;
-        s += `<line x1="${px}" y1="${top + 1}" x2="${px + half}" y2="${top + 1}" stroke="${edge}" stroke-width="2.6"/>`;
+        s += `<line x1="${px}" y1="${top + 1}" x2="${px + half}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
         s += `<line x1="${px}" y1="${top + 3}" x2="${px + half}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       }
       // the pockets' stitched inner side, next to the fold
@@ -124,7 +122,7 @@
   }
   function drawBifoldClosed() {
     const id = 'c', W = 440, H = 380, X = 40, Y = 40, R = 18;
-    const ext = colour('exterior'), th = colour('thread'), edge = colour('edge');
+    const ext = colour('exterior'), th = colour('thread'), edge = edgeOf(ext);
     // the fold (spine) is on the left: square there, rounded on the open edge
     const outline = `M${X + 6},${Y} H${X + W - R} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} H${X + 6} Q${X},${Y + H} ${X},${Y + H - 6} V${Y + 6} Q${X},${Y} ${X + 6},${Y} Z`;
     let s = defs(id) + `<g filter="url(#c-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
@@ -143,19 +141,15 @@
   /* ---------- cardholder ---------- */
   function drawCardholderFront() {
     const id = 'o', W = 400, H = 270, X = 300, Y = 70, R = 16;
-    const back = colour('exterior'), pk = colour('pockets'), th = colour('thread'), edge = colour('edge');
+    const back = colour('exterior'), pk = colour('pockets'), th = colour('thread'), edge = edgeOf(back);
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
     s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, back);
-    [[Y + 62, false], [Y + 118, true]].forEach(([top, notch]) => {
-      const cx = X + W / 2, nr = 34;
-      const d = notch
-        ? `M${X},${top} H${cx - nr} A${nr},${nr} 0 0 0 ${cx + nr},${top} H${X + W} V${Y + H + 4} H${X} Z`
-        : `M${X},${top} H${X + W} V${Y + H + 4} H${X} Z`;
-      s += `<g filter="url(#o-shadow)">${panel(id, `<path d="${d}"/>`, pk)}</g>`;
-      const edgeD = notch ? `M${X},${top + 1} H${cx - nr} A${nr},${nr} 0 0 0 ${cx + nr},${top + 1} H${X + W}` : `M${X},${top + 1} H${X + W}`;
-      s += `<path d="${edgeD}" fill="none" stroke="${edge}" stroke-width="2.6"/>`;
+    // two flat-topped front pockets
+    [Y + 62, Y + 118].forEach((top) => {
+      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${X}" y="${top}" width="${W}" height="${Y + H - top + 4}"/>`, pk)}</g>`;
+      s += `<line x1="${X}" y1="${top + 1}" x2="${X + W}" y2="${top + 1}" stroke="${edgeOf(pk)}" stroke-width="2.6"/>`;
     });
     s += `</g>`;
     const i = 10, r = R - 7;
@@ -165,7 +159,7 @@
   }
   function drawCardholderBack() {
     const id = 'c', W = 400, H = 270, X = 60, Y = 40, R = 16;
-    const back = colour('exterior'), th = colour('thread'), edge = colour('edge');
+    const back = colour('exterior'), th = colour('thread'), edge = edgeOf(back);
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<g filter="url(#c-drop)"><path d="${outline}" fill="${shade(back, -0.2)}"/></g>`;
     s += panel(id, `<path d="${outline}"/>`, back);
