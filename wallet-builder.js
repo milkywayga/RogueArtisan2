@@ -242,10 +242,8 @@
       });
       c += `</g>`;
       const i = 10, r = R - 7;
-      // front: stitched all the way round, including across the top; back: sides and bottom
-      c += side === 'front'
-        ? stitch(roundRect(X + i, Y + i, W - 2 * i, H - 2 * i, r), th)
-        : stitch(`M${X + i},${Y + 16} V${Y + H - i - r} Q${X + i},${Y + H - i} ${X + i + r},${Y + H - i} H${X + W - i - r} Q${X + W - i},${Y + H - i} ${X + W - i},${Y + H - i - r} V${Y + 16}`, th);
+      // stitched all the way round on both faces
+      c += stitch(roundRect(X + i, Y + i, W - 2 * i, H - 2 * i, r), th);
       if (side === 'back') {
         c += stamp(`${id}-${side}`, X + W / 2 - 40, Y + 120, 80, body);
         c += initials(X + W / 2, Y + H - 60, 28, body, 'middle');
