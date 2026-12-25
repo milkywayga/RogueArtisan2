@@ -1,4 +1,23 @@
-# Rogue Artisan — GitHub Pages site
+# Rogue Artisan website
+
+## ▶ Start the editor (Windows)
+
+**Easiest:** open your `Documents\RogueArtisan2` folder and double-click **`Start editor.cmd`**. Your browser opens the editor at http://localhost:4000. Keep the black window open while you edit; close it to stop.
+
+**Or in PowerShell:**
+
+```
+cd $HOME\Documents\RogueArtisan2
+npm.cmd run dev
+```
+
+Then open http://localhost:4000. Press **Ctrl+C** in PowerShell to stop. Restart the editor after an update to the editor itself.
+
+- **Your edits** sync to GitHub (branch `claude/shop-page`) every 20 seconds. Nothing goes live until you ask Claude to **merge to main**.
+- **Wallet builder preview:** http://localhost:4000/site/wallet-builder.html
+- **Chrome screenshots tab, first time only:** `npm.cmd run setup-screenshots`
+- **If it won't start:** make sure Node.js is installed (https://nodejs.org, LTS). If `npm.cmd` says the port is in use, an editor is already running: open http://localhost:4000.
+
 
 ## Quick start: edit the site on your computer
 

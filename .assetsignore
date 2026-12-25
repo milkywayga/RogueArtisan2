@@ -11,3 +11,5 @@ package-lock.json
 README.md
 .wrangler
 .dev.vars
+Start editor.cmd
+.gitattributes
