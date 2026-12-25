@@ -155,7 +155,7 @@
     // card pockets, back to front, on each half, with a gap of lining showing at the fold
     const gap = 22, bw = half - gap;
     [['pocketsLeft', X, X + bw], ['pocketsRight', X + half + gap, X + half + gap]].forEach(([part, px, inner]) => {
-      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + H - 100 - step * (n - 1) - 60;
+      const c = colour(part), pe = edgeOf(c), n = m.pockets, step = 36, top0 = Y + 28; // the card banks reach nearly the full height
       const left = part === 'pocketsLeft';
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step;
