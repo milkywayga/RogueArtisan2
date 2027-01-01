@@ -25,6 +25,14 @@
   .tabs{display:flex;gap:4px}
   .tabs button{border-color:transparent;background:transparent;color:var(--muted)}
   .tabs button.on{color:var(--bone)}
+  .photo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
+  .photo-list.drop{border-color:var(--bone);background:rgba(255,255,255,.04)}
+  .photo-item{display:grid;gap:6px}
+  .photo-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#000}
+  .photo-item .row{display:flex;gap:4px;align-items:center}
+  .photo-item .row button{padding:3px 8px}
+  .photo-add{display:grid;place-items:center;text-align:center;aspect-ratio:1;border:1px dashed var(--line);border-radius:8px;cursor:pointer;color:var(--muted)}
+  .photo-add:hover{color:var(--bone);border-color:var(--bone)}
   .spacer{flex:1}
   aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel);padding:10px}
   aside h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:8px 6px}
@@ -105,6 +113,7 @@
       <button data-tab="text" class="on">Page text</button>
       <button data-tab="shop">Shop items</button>
       <button data-tab="products">Catalogue</button>
+      <button data-tab="journal">Journal</button>
       <button data-tab="shots">Chrome screenshots</button>
     </nav>
     <div class="spacer"></div>
@@ -147,6 +156,7 @@
     <!-- SHOP / PRODUCTS -->
     <section class="view" data-view="shop"><div class="data" id="shop-editor"></div></section>
     <section class="view" data-view="products"><div class="data" id="products-editor"></div></section>
+    <section class="view" data-view="journal"><div class="data" id="journal-editor"></div></section>
 
     <!-- SCREENSHOTS -->
     <section class="view" data-view="shots">
@@ -201,6 +211,7 @@ function showTab(tab) {
   $$('.view').forEach(v => v.classList.toggle('on', v.dataset.view === tab));
   if (tab === 'shop') loadData('shop');
   if (tab === 'products') loadData('products');
+  if (tab === 'journal') loadData('journal');
 }
 $$('.tabs button').forEach(b => b.onclick = () => {
   if (state.dirty && b.dataset.tab !== 'text' && !confirm('You have unsaved text changes on this page. Leave them unsaved for now?')) return;
@@ -336,6 +347,24 @@ const SCHEMAS = {
     ],
   },
 };
+SCHEMAS.journal = {
+  title: 'Journal', file: 'journal.js', page: 'journal.html', preview: '/site/journal.html',
+  intro: 'Stories for the Journal page. Press + Add, drop in your photos, give it a title, and write a few paragraphs: what the customer wanted, the leathers and thread, a detail of how it was made, and where it went (e.g. "for a client in North Vancouver"). 150 to 300 words helps Google most; an Instagram caption with a little more detail is perfect. Save builds the Journal pages; your next "merge to main" puts them live. The newest date shows first. Tick Draft to keep a post off the site while you work on it.',
+  blank: () => ({ id: '', name: 'New post', date: new Date().toLocaleDateString('en-CA'), summary: '', body: '', photos: [], hidden: false }),
+  thumb: (it) => (it.photos && it.photos[0] && it.photos[0].src) || '',
+  sub: (it) => it.date || '',
+  hiddenLabel: 'Draft',
+  fields: [
+    { key: 'photos', label: 'Photos', type: 'photos', wide: true, help: 'The first photo is the cover. Use the arrows to reorder. Describe each photo in a few words (e.g. "Pueblo Olmo bifold, open"): Google reads these.' },
+    { key: 'name', label: 'Title', wide: true, help: 'Say what it is, in the words people search: e.g. "Custom Pueblo Olmo bifold with Buttero Blue pockets".' },
+    { key: 'date', label: 'Date', type: 'date' },
+    { key: 'id', label: 'Web address', help: 'rogueartisan.ca/journal-… Filled in from the title when you first save. Changing it later breaks links to the post.', check: v => v && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) ? 'Use lowercase letters, numbers and dashes only.' : '' },
+    { key: 'summary', label: 'Summary (one or two sentences)', type: 'textarea', wide: true, help: 'Shown on the Journal page and in Google results. Leave empty to use the start of the story.' },
+    { key: 'body', label: 'Story', type: 'textarea', wide: true, tall: true, help: 'Leave a blank line between paragraphs.' },
+    { key: 'hidden', label: 'Draft (kept here, not shown on the site)', type: 'check' },
+  ],
+};
+const slugify = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '');
 const store = {};
 
 async function loadData(kind) {
@@ -359,9 +388,9 @@ function renderData(kind, openIndex) {
     ${items.map((it, i) => `
       <details class="item" data-i="${i}" ${openSet.has(i) ? 'open' : ''}>
         <summary>
-          ${it.image ? `<img src="/site/${esc(it.image)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb-empty'}))">` : '<div class="thumb-empty"></div>'}
-          <span class="t"><b>${esc(it.name || '(no name)')}</b><span class="muted">${esc(it.category || '')}${it.price != null && it.price !== '' ? ' · $' + esc(it.price) + ' CAD' : ''}</span></span>
-          ${it.sold ? '<span class="tag sold">Sold</span>' : ''}${it.hidden ? '<span class="tag hidden">Hidden</span>' : ''}
+          ${(s.thumb ? s.thumb(it) : it.image) ? `<img src="/site/${esc(s.thumb ? s.thumb(it) : it.image)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb-empty'}))">` : '<div class="thumb-empty"></div>'}
+          <span class="t"><b>${esc(it.name || '(no name)')}</b><span class="muted">${s.sub ? esc(s.sub(it)) : esc(it.category || '') + (it.price != null && it.price !== '' ? ' · $' + esc(it.price) + ' CAD' : '')}</span></span>
+          ${it.sold ? '<span class="tag sold">Sold</span>' : ''}${it.hidden ? `<span class="tag hidden">${esc(s.hiddenLabel || 'Hidden')}</span>` : ''}
           ${kind === 'shop' && !it.stripeLink && !it.sold ? '<span class="tag">No checkout link</span>' : ''}
         </summary>
         <div class="item-body">
@@ -369,6 +398,7 @@ function renderData(kind, openIndex) {
           <div class="item-actions">
             <button data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑ Move up</button>
             <button data-act="down" data-i="${i}" ${i === items.length - 1 ? 'disabled' : ''}>↓ Move down</button>
+            ${kind === 'journal' && it.id && !it.hidden ? `<a href="/site/journal-${esc(it.id)}.html" target="_blank" rel="noopener" style="align-self:center">View saved post ↗</a>` : ''}
             <button class="danger" data-act="delete" data-i="${i}">Delete</button>
           </div>
         </div>
@@ -380,7 +410,19 @@ function fieldHtml(kind, i, f, v) {
   const warn = f.check ? f.check(v) : '';
   const common = `id="${id}" data-i="${i}" data-key="${f.key}" data-type="${f.type || 'text'}"`;
   let input;
-  if (f.type === 'textarea') input = `<textarea ${common}>${esc(v)}</textarea>`;
+  if (f.type === 'textarea') input = `<textarea ${common}${f.tall ? ' rows="14"' : ''}>${esc(v)}</textarea>`;
+  else if (f.type === 'date') input = `<input type="date" ${common} value="${esc(v)}">`;
+  else if (f.type === 'photos') {
+    const photos = v || [];
+    input = `<div class="photo-list" data-photos="${i}">
+      ${photos.map((ph, j) => `<div class="photo-item">
+        <img src="/site/${esc(ph.src)}" alt="">
+        <input data-photo-alt="${j}" value="${esc(ph.alt || '')}" placeholder="Describe this photo">
+        <div class="row"><button type="button" data-photo-move="${j}" data-dir="-1" ${j === 0 ? 'disabled' : ''} title="Move earlier">◀</button><button type="button" data-photo-move="${j}" data-dir="1" ${j === photos.length - 1 ? 'disabled' : ''} title="Move later">▶</button><button type="button" class="danger" data-photo-remove="${j}" title="Remove">✕</button>${j === 0 ? '<span class="muted">Cover</span>' : ''}</div>
+      </div>`).join('')}
+      <label class="photo-add"><input type="file" accept="image/*" multiple hidden data-photo-add="${i}"><span>+ Add photos<br><small>click or drop several</small></span></label>
+    </div>`;
+  }
   else if (f.type === 'check') return `<div class="field check"><input type="checkbox" ${common} ${v ? 'checked' : ''}><label for="${id}">${esc(f.label)}</label></div>`;
   else if (f.type === 'select') input = `<select ${common}>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   else if (f.type === 'page') input = `<select ${common}><option value="">(none)</option>${state.pages.filter(p => !p.redirect).map(p => `<option value="${esc(p.file)}" ${p.file === v ? 'selected' : ''}>${esc(p.file)}</option>`).join('')}</select>`;
@@ -402,6 +444,28 @@ function bindData(kind, box) {
     };
     inp.addEventListener('input', update); inp.addEventListener('change', () => { update(); if (inp.type === 'checkbox' || inp.dataset.type === 'image') renderData(kind); });
   });
+  $$('[data-photos]', box).forEach(list => {
+    const it = store[kind][list.dataset.photos];
+    it.photos = it.photos || [];
+    $$('[data-photo-alt]', list).forEach(inp => inp.addEventListener('input', () => { it.photos[inp.dataset.photoAlt].alt = inp.value; markDirty(); }));
+    $$('[data-photo-move]', list).forEach(b => b.onclick = () => { const j = Number(b.dataset.photoMove), k = j + Number(b.dataset.dir); [it.photos[j], it.photos[k]] = [it.photos[k], it.photos[j]]; markDirty(); renderData(kind); });
+    $$('[data-photo-remove]', list).forEach(b => b.onclick = () => { it.photos.splice(Number(b.dataset.photoRemove), 1); markDirty(); renderData(kind); });
+    const addFiles = async (files) => {
+      for (const file of [...files].filter(f => f.type.startsWith('image/'))) {
+        try {
+          const prepared = await shrinkPhoto(file);
+          const res = await fetch('/__api/upload?folder=journal&name=' + encodeURIComponent(prepared.name), { method: 'POST', body: prepared.blob });
+          const data = await res.json(); if (!res.ok) throw new Error(data.error);
+          it.photos.push({ src: data.path, alt: '' }); markDirty();
+        } catch (err) { toast(err.message, 'bad'); }
+      }
+      renderData(kind); refreshGit();
+    };
+    const add = $('[data-photo-add]', list); add.onchange = () => addFiles(add.files);
+    list.addEventListener('dragover', (e) => { e.preventDefault(); list.classList.add('drop'); });
+    list.addEventListener('dragleave', () => list.classList.remove('drop'));
+    list.addEventListener('drop', (e) => { e.preventDefault(); list.classList.remove('drop'); addFiles(e.dataTransfer.files); });
+  });
   $$('[data-upload]', box).forEach(fileInp => {
     fileInp.closest('label').querySelector('[role=button]').onkeydown = (e) => { if (e.key === 'Enter') fileInp.click(); };
     fileInp.onchange = async () => {
@@ -421,8 +485,13 @@ function bindData(kind, box) {
     if (act === 'delete') { if (!confirm(`Delete “${items[i].name}”?`)) return; items.splice(i, 1); }
     if (act === 'up') [items[i - 1], items[i]] = [items[i], items[i - 1]];
     if (act === 'down') [items[i + 1], items[i]] = [items[i], items[i + 1]];
-    if (act === 'preview') { openPage(s.page, true); showTab('text'); return; }
+    if (act === 'preview') { if (s.preview) window.open(s.preview, '_blank', 'noopener'); else { openPage(s.page, true); showTab('text'); } return; }
     if (act === 'save') {
+      if (kind === 'journal') for (const it of items) if (!it.id) {
+        let base = slugify(it.name) || 'post', id = base, n = 2;
+        while (items.some(o => o !== it && o.id === id)) id = `${base}-${n++}`;
+        it.id = id;
+      }
       const ids = items.map(x => x.id); const dup = ids.find((x, j) => ids.indexOf(x) !== j);
       if (dup) return toast(`Two items share the id “${dup}”. Make them unique.`, 'bad');
       try { const r = await api('/__api/data/' + kind, { method: 'POST', body: JSON.stringify({ items, hash: store[kind + 'Hash'] }) }); store[kind + 'Hash'] = r.hash; store[kind + 'Dirty'] = false; toast('Saved ' + s.file); refreshGit(); }

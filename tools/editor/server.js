@@ -17,6 +17,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { applyProductsToPages } = require('./seo');
+const { buildJournal, MARK: JOURNAL_MARK } = require('./journal');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const EDITOR_DIR = __dirname;
@@ -116,10 +117,11 @@ function htmlPageFile(name) {
 function listPages() {
   return fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).map(file => {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    if (html.includes(JOURNAL_MARK)) return null; // Journal pages are built from the Journal tab, not edited here
     const title = (/<title>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || file;
     const redirect = /http-equiv=["']refresh["']/i.test(html);
     return { file, title: title.replace(/\s+/g, ' ').trim(), redirect };
-  }).sort((a, b) => order(a.file) - order(b.file) || a.file.localeCompare(b.file));
+  }).filter(Boolean).sort((a, b) => order(a.file) - order(b.file) || a.file.localeCompare(b.file));
 }
 const order = (f) => ({ 'index.html': 0, 'shop.html': 1, 'commissions.html': 2, 'catalogue.html': 3 }[f] ?? 9);
 
@@ -127,6 +129,7 @@ const order = (f) => ({ 'index.html': 0, 'shop.html': 1, 'commissions.html': 2, 
 const DATA = {
   products: { file: 'products.js', varName: 'ROGUE_PRODUCTS' },
   shop: { file: 'shop-items.js', varName: 'ROGUE_SHOP_ITEMS' },
+  journal: { file: 'journal.js', varName: 'ROGUE_JOURNAL' },
 };
 function readData(kind) {
   const d = DATA[kind];
@@ -410,13 +413,18 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, saved: changes.length, hash: hashOf(out) });
     }
 
-    const dm = /^\/__api\/data\/(products|shop)$/.exec(p);
+    const dm = /^\/__api\/data\/(products|shop|journal)$/.exec(p);
     const dataHash = (kind) => hashOf(fs.readFileSync(path.join(ROOT, DATA[kind].file), 'utf8'));
     if (dm && req.method === 'GET') return send(res, 200, { items: readData(dm[1]).items, hash: dataHash(dm[1]) });
     if (dm && req.method === 'POST') {
       const body = await readJson(req);
       if (body.hash && body.hash !== dataHash(dm[1])) throw httpError(409, `${DATA[dm[1]].file} was updated (by Claude or another window) since you opened it. Your unsaved changes here would overwrite that. Reload this tab and make them again.`);
-      writeData(dm[1], body.items); if (dm[1] === 'products') applyProductsToPages(ROOT); syncSoon();
+      if (dm[1] === 'journal') {
+        const { validId } = require('./journal');
+        const bad = (body.items || []).find(x => !validId(x.id));
+        if (bad) throw httpError(400, `“${bad.name || bad.id}” needs a web address made of lowercase letters, numbers and dashes, e.g. pueblo-olmo-bifold.`);
+      }
+      writeData(dm[1], body.items); if (dm[1] === 'products') applyProductsToPages(ROOT); if (dm[1] === 'journal') buildJournal(ROOT); syncSoon();
       return send(res, 200, { ok: true, hash: dataHash(dm[1]) });
     }
 
@@ -493,7 +501,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/__api/upload' && req.method === 'POST') {
-      return send(res, 200, { ok: true, path: saveImage(await readBody(req), url.searchParams.get('name'), 'images/products') });
+      const folder = url.searchParams.get('folder') === 'journal' ? 'images/journal' : 'images/products';
+      return send(res, 200, { ok: true, path: saveImage(await readBody(req), url.searchParams.get('name'), folder) });
     }
 
     if (p === '/__api/screenshots' && req.method === 'POST') {

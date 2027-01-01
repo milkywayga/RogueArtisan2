@@ -13,3 +13,4 @@ README.md
 .dev.vars
 Start editor.cmd
 .gitattributes
+journal.js
