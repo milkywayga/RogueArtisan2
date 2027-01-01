@@ -271,7 +271,7 @@
         const at = (fx) => left ? px + pw * fx : px + pw * (1 - fx);
         if (left) {
           s += stitch(`M${at(0.3)},${Y + H * 0.14} V${Y + H * 0.38}`, th);
-          s += stitch(`M${X + 10},${Y + H * 0.58} H${at(0.72)}`, th);
+          s += stitch(`M${X + 10},${Y + H * 0.58} H${X + half - centre - step - 7}`, th); // across the front panel and into the middle one
         } else {
           s += stitch(`M${at(0.72)},${Y + H * 0.34} H${X + W - 10}`, th);
           s += stitch(`M${at(0.3)},${Y + H * 0.56} V${Y + H * 0.8}`, th);
