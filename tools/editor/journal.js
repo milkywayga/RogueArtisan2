@@ -4,6 +4,7 @@
     - journal-<id>.html           one page per post (photo gallery, story, links to commission / design)
     - sitemap.xml                 the post pages, between <!-- journal:start --> and <!-- journal:end -->
     - the menu on every page      a "Journal" link, shown once there is at least one published post
+    - index.html                  "From the journal": the 3 newest posts, between <!-- journal-home:start/end -->
   Pages it made carry <meta name="generator" content="rogue-journal">; a post that is deleted or set to
   Draft has its page removed. The editor runs this after every Journal save. By hand:  node tools/editor/journal.js
 */
@@ -185,6 +186,32 @@ function setMenuLink(root, show) {
   return changed;
 }
 
+/* Home page section with the newest posts (empty when there are none). */
+function updateHome(root, posts) {
+  const file = path.join(root, 'index.html');
+  if (!fs.existsSync(file)) return false;
+  const html = fs.readFileSync(file, 'utf8');
+  const re = /<!-- journal-home:start -->[\s\S]*?<!-- journal-home:end -->/;
+  if (!re.test(html)) return false;
+  const section = posts.length ? `
+<section class="section journal-home">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">From the journal</div><h2>Recent work from the bench</h2></div>
+      <p>Commissions, new leathers and the stories behind them.</p>
+    </div>
+    <div class="journal-grid">
+${posts.slice(0, 3).map(card).join('\n')}
+    </div>
+    <div class="featured-footer"><span></span><a href="journal.html">All journal posts&nbsp; →</a><span></span></div>
+  </div>
+</section>
+` : '';
+  const out = html.replace(re, `<!-- journal-home:start -->${section}<!-- journal-home:end -->`);
+  if (out !== html) { fs.writeFileSync(file, out); return true; }
+  return false;
+}
+
 function updateSitemap(root, posts) {
   const file = path.join(root, 'sitemap.xml');
   if (!fs.existsSync(file)) return false;
@@ -221,6 +248,7 @@ function buildJournal(root = ROOT) {
     }
   }
   if (updateSitemap(root, posts)) changed.push('sitemap.xml');
+  if (updateHome(root, posts)) changed.push('index.html');
   return changed;
 }
 
