@@ -38,9 +38,9 @@
   // Each style lists the parts a customer can colour, and how it is drawn.
   const MODELS = {
     classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3,
-      parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', ...bankParts(3, 'buttero.black'), thread: 'white' } },
+      parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', backer: 'buttero.black', ...bankParts(3, 'buttero.black'), thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
-      parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
+      parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', backer: 'buttero.blue', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
     vertical: { name: 'Vertical Cardholder', kind: 'vertical',
       labels: { exterior: 'Back panel' },
       parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
@@ -50,6 +50,7 @@
   };
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
+    backer: ['Pocket backer (behind pocket 1)', LEATHERS],
     thread: ['Thread', THREADS],
     chFront1: ['Front pocket, top', LEATHERS], chFront2: ['Front pocket, bottom', LEATHERS],
     chBack1: ['Back pocket, top', LEATHERS], chBack2: ['Back pocket, bottom', LEATHERS],
@@ -63,7 +64,10 @@
   const labelOf = (part) => (MODELS[state.model].labels || {})[part] || PART_INFO[part][0];
   const $ = (s) => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
-  let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', mark: true };
+  let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', initialsSide: 'R', mark: true };
+  // Initials are offered on the bifolds only, debossed on the bottom inside pocket (Classic pocket 3, Sentinel pocket 4), left or right.
+  const initialsOn = () => MODELS[state.model].kind === 'bifold' && state.initials.trim() !== '';
+  const initialsPart = () => `pocket${state.initialsSide}${MODELS[state.model].pockets}`;
   let logoHref = 'images/Rogue-Logo-1-White.png';
 
   /* ---------- colour helpers ---------- */
@@ -161,8 +165,13 @@
     // card pockets, back to front, on each half, with a gap of lining showing at the fold
     const gap = 22, bw = half - gap;
     [['L', X, X + bw], ['R', X + half + gap, X + half + gap]].forEach(([sideKey, px, inner]) => {
-      const n = m.pockets, step = 36, top0 = Y + 28; // the card banks reach nearly the full height
+      const n = m.pockets, step = 36, top0 = Y + 42; // the card banks reach nearly the full height
       const left = sideKey === 'L';
+      // the backer sits behind pocket 1, in front of the lining: its top shows above the first pocket
+      const bk = colour('backer'), bTop = Y + 24;
+      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${px}" y="${bTop}" width="${bw}" height="${Y + H - bTop + 4}"/>`, bk, finish('backer'))}</g>`;
+      s += `<line x1="${px}" y1="${bTop + 1}" x2="${px + bw}" y2="${bTop + 1}" stroke="${edgeOf(bk)}" stroke-width="2.6"/>`;
+      s += `<line x1="${px}" y1="${bTop + 3}" x2="${px + bw}" y2="${bTop + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       let pe;
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step, part = `pocket${sideKey}${i + 1}`, c = colour(part);
@@ -172,10 +181,14 @@
         s += `<line x1="${px}" y1="${top + 1}" x2="${px + bw}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
         s += `<line x1="${px}" y1="${top + 3}" x2="${px + bw}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       }
+      if (initialsOn() && state.initialsSide === sideKey) {
+        const lastTop = top0 + (n - 1) * step;
+        s += initials(px + bw / 2, lastTop + (Y + H - lastTop) * 0.62, 34, colour(`pocket${sideKey}${n}`), 'middle');
+      }
       // burnished edge and stitching along the bank's inner side, next to the fold
-      s += `<line x1="${inner}" y1="${top0}" x2="${inner}" y2="${Y + H}" stroke="${pe}" stroke-width="2.6"/>`;
+      s += `<line x1="${inner}" y1="${bTop}" x2="${inner}" y2="${Y + H}" stroke="${pe}" stroke-width="2.6"/>`;
       const sx = left ? inner - 12 : inner + 12;
-      s += stitch(`M${sx},${top0 + 6} V${Y + H - 10}`, th);
+      s += stitch(`M${sx},${bTop + 6} V${Y + H - 10}`, th);
     });
     s += `<rect x="${X + half - 30}" y="${Y}" width="60" height="${H}" fill="url(#o-fold)"/>`;
     s += `</g>`;
@@ -193,10 +206,9 @@
     s += `<path d="${outline}" fill="url(#c-spine)"/>`;
     const i = 10, r = R - 8;
     s += stitch(`M${X + 2},${Y + i} H${X + W - i - r} Q${X + W - i},${Y + i} ${X + W - i},${Y + i + r} V${Y + H - i - r} Q${X + W - i},${Y + H - i} ${X + W - i - r},${Y + H - i} H${X + 2}`, th);
-    // maker's mark above the initials, both near the bottom-right corner
+    // maker's mark near the bottom-right corner (initials go inside, on a pocket)
     const cx = X + W - 84;
-    s += stamp(id, cx - 34, Y + H - (state.initials.trim() ? 156 : 112), 68, ext);
-    s += initials(cx, Y + H - 40, 30, ext, 'middle');
+    s += stamp(id, cx - 34, Y + H - 112, 68, ext);
     s += `<path d="M${X + W - R},${Y} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} M${X + 6},${Y} H${X + W - R} M${X + 6},${Y + H} H${X + W - R}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
     return { viewBox: '0 0 520 460', svg: s };
   }
@@ -224,7 +236,6 @@
       if (side === 'back') {
         const low = colour(parts[1]);
         c += stamp(`${id}-${side}`, X + W / 2 - 30, Y + 128, 60, low);
-        c += initials(X + W / 2, Y + H - 26, 24, low, 'middle');
       }
       c += `<path d="${outline}" fill="none" stroke="${edgeOf(body)}" stroke-width="3.2"/>`;
       c += `<text x="${X + W / 2}" y="${Y + H + 34}" text-anchor="middle" fill="#a9b0a7" font-family="Inter,system-ui,sans-serif" font-size="15" letter-spacing="2.5">${side.toUpperCase()}</text>`;
@@ -257,7 +268,6 @@
       c += stitch(roundRect(X + i, Y + i, W - 2 * i, H - 2 * i, r), th);
       if (side === 'back') {
         c += stamp(`${id}-${side}`, X + W / 2 - 40, Y + 120, 80, body);
-        c += initials(X + W / 2, Y + H - 60, 28, body, 'middle');
       }
       c += `<path d="${outline}" fill="none" stroke="${edgeOf(body)}" stroke-width="3.2"/>`;
       c += `<text x="${X + W / 2}" y="${Y + H + 34}" text-anchor="middle" fill="#a9b0a7" font-family="Inter,system-ui,sans-serif" font-size="15" letter-spacing="2.5">${side.toUpperCase()}</text>`;
@@ -289,12 +299,22 @@
   function summaryLines() {
     const m = MODELS[state.model];
     const lines = Object.keys(m.parts).map(p => `${labelOf(p)}: ${byId(PART_INFO[p][1], state.parts[p])[1]}`);
-    if (state.initials.trim()) lines.push(`Initials: ${state.initials.trim().toUpperCase()}`);
+    if (initialsOn()) lines.push(`Initials: ${state.initials.trim().toUpperCase()}, stamped on ${labelOf(initialsPart()).toLowerCase()} (inside)`);
     lines.push(`Maker's mark: ${state.mark ? 'yes' : 'no'}`);
     return lines;
   }
 
+  function syncPersonalise() {
+    const bifold = MODELS[state.model].kind === 'bifold', n = MODELS[state.model].pockets;
+    $('#wb-initials-wrap').hidden = !bifold;
+    if (!bifold) return;
+    document.querySelectorAll('[data-iside]').forEach(b => {
+      b.setAttribute('aria-checked', String(b.dataset.iside === state.initialsSide));
+      b.textContent = `${b.dataset.iside === 'L' ? 'Left' : 'Right'} pocket ${n}`;
+    });
+  }
   function buildControls() {
+    syncPersonalise();
     $('#wb-models').innerHTML = Object.entries(MODELS).map(([key, m]) => `<button type="button" class="wb-model" data-model="${key}" aria-pressed="${key === state.model}">${m.name}</button>`).join('');
     const m = MODELS[state.model];
     $('#wb-parts').innerHTML = Object.keys(m.parts).map(part => {
@@ -326,8 +346,10 @@
       if (keep.pocketL3) for (const k of ['L', 'R']) if (`pocket${k}4` in state.parts && !keep[`pocket${k}4`]) state.parts[`pocket${k}4`] = keep[`pocket${k}3`];
       buildControls(); render(); return;
     }
+    const side = e.target.closest('[data-iside]');
+    if (side) { state.initialsSide = side.dataset.iside; syncPersonalise(); render(); return; }
     const lt = e.target.closest('.wb-ltype');
-    if (lt) {
+    if (lt && lt.dataset.part) {
       const part = lt.dataset.part, curName = byId(LEATHERS, state.parts[part])[4];
       const opts = LEATHERS.filter(x => x[3] === lt.dataset.ltype);
       state.parts[part] = (opts.find(x => x[4] === curName) || opts[0])[0];
@@ -346,6 +368,7 @@
   // Arrow keys move between swatches in a group.
   document.addEventListener('keydown', (e) => {
     const sw = e.target.closest && e.target.closest('.wb-swatch, .wb-ltype');
+    if (sw && sw.dataset.iside) return;
     if (!sw || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     const all = [...sw.parentElement.children], i = all.indexOf(sw);
@@ -358,7 +381,7 @@
   /* ---------- share link and image download ---------- */
   function encodeState() {
     const q = new URLSearchParams({ m: state.model, ...state.parts });
-    if (state.initials) q.set('i', state.initials);
+    if (state.initials) { q.set('i', state.initials); q.set('is', state.initialsSide); }
     if (!state.mark) q.set('mark', '0');
     return q.toString();
   }
@@ -374,6 +397,7 @@
       if (v && list.some(x => x[0] === v)) state.parts[p] = v;
     }
     if (q.get('i')) state.initials = q.get('i').replace(/[^a-z0-9&.\- ]/gi, '').slice(0, 3);
+    if (q.get('is') === 'L' || q.get('is') === 'R') state.initialsSide = q.get('is');
     if (q.get('mark') === '0') state.mark = false;
     $('#wb-initials').value = state.initials; $('#wb-mark').checked = state.mark;
   }

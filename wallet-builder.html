@@ -36,9 +36,12 @@
     <div id="wb-parts"></div>
     <fieldset class="wb-group">
       <legend>Personalise <span class="help">(optional)</span></legend>
-      <label class="wb-field">Initials, debossed on the outside
-        <input id="wb-initials" maxlength="3" autocomplete="off" placeholder="e.g. GH">
-      </label>
+      <div id="wb-initials-wrap">
+        <label class="wb-field">Initials, debossed inside on a card pocket
+          <input id="wb-initials" maxlength="3" autocomplete="off" placeholder="e.g. GH">
+        </label>
+        <div class="wb-ltypes" role="radiogroup" aria-label="Pocket for the initials"><button type="button" class="wb-ltype" role="radio" data-iside="L" aria-checked="false">Left pocket</button><button type="button" class="wb-ltype" role="radio" data-iside="R" aria-checked="true">Right pocket</button></div>
+      </div>
       <label class="wb-check"><input type="checkbox" id="wb-mark" checked> Rogue Artisan maker's mark</label>
     </fieldset>
     <div class="wb-summary" id="wb-summary" aria-live="polite"></div>
