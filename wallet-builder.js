@@ -165,13 +165,11 @@
     // card pockets, back to front, on each half, with a gap of lining showing at the fold
     const gap = 22, bw = half - gap;
     [['L', X, X + bw], ['R', X + half + gap, X + half + gap]].forEach(([sideKey, px, inner]) => {
-      const n = m.pockets, step = 36, top0 = Y + 42; // the card banks reach nearly the full height
+      const n = m.pockets, step = 36, top0 = Y + 34; // the card banks reach nearly the full height
       const left = sideKey === 'L';
-      // the backer sits behind pocket 1, in front of the lining: its top shows above the first pocket
-      const bk = colour('backer'), bTop = Y + 24;
-      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${px}" y="${bTop}" width="${bw}" height="${Y + H - bTop + 4}"/>`, bk, finish('backer'))}</g>`;
-      s += `<line x1="${px}" y1="${bTop + 1}" x2="${px + bw}" y2="${bTop + 1}" stroke="${edgeOf(bk)}" stroke-width="2.6"/>`;
-      s += `<line x1="${px}" y1="${bTop + 3}" x2="${px + bw}" y2="${bTop + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
+      // the backer sits behind pocket 1, in front of the lining, and runs up flush with the top edge (under the top stitching)
+      const bk = colour('backer'), bTop = Y;
+      s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${px}" y="${bTop - 4}" width="${bw}" height="${H + 8}"/>`, bk, finish('backer'))}</g>`;
       let pe;
       for (let i = 0; i < n; i++) {
         const top = top0 + i * step, part = `pocket${sideKey}${i + 1}`, c = colour(part);
