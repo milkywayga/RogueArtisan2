@@ -44,8 +44,7 @@
     // Passport-sized bifold. Left: straight backer, middle wavy 2-pocket panel, front wavy 2-pocket panel. Right: straight backer, front wavy 2-pocket panel.
     mk2: { name: 'The Sentinel Mk.II', kind: 'bifold', layout: 'mk2', openW: 600, closed: { W: 300, H: 420 },
       initialsPart: (side) => `panel${side}`,
-      labels: { interior: 'Centre lining' },
-      parts: { exterior: 'buttero.blue', interior: 'pueblo.sapphire', backerL: 'buttero.blue', midL: 'pueblo.cognac', panelL: 'buttero.orange', backerR: 'buttero.blue', panelR: 'buttero.orange', thread: 'blue' } },
+      parts: { exterior: 'buttero.blue', backerL: 'buttero.blue', midL: 'pueblo.cognac', panelL: 'buttero.orange', backerR: 'buttero.blue', panelR: 'buttero.orange', thread: 'blue' } },
     // Three stepped vertical pockets on each side, opening toward the fold (1 = front).
     warden: { name: 'The Warden Bifold', kind: 'bifold', layout: 'warden', openW: 700, closed: { W: 340, H: 410 },
       initialsPart: (side) => `pocket${side}1`,
@@ -219,7 +218,9 @@
     const outline = roundRect(X, Y, W, H, R);
     let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
     s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
-    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, colour('interior'), finish('interior'));
+    // no lining choice (Mk.II): the centre shows the inside of the exterior leather
+    const lining = 'interior' in m.parts ? 'interior' : 'exterior';
+    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, colour(lining), finish(lining));
     s += inside({ id, W, H, X, Y, half, th });
     s += `<rect x="${X + half - 26}" y="${Y}" width="52" height="${H}" fill="url(#o-fold)"/></g>`;
     s += cornerInitials(X, Y, W, H, 26);
