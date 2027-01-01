@@ -360,7 +360,7 @@ SCHEMAS.journal = {
     { key: 'date', label: 'Date', type: 'date' },
     { key: 'id', label: 'Web address', help: 'rogueartisan.ca/journal-… Filled in from the title when you first save. Changing it later breaks links to the post.', check: v => v && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v) ? 'Use lowercase letters, numbers and dashes only.' : '' },
     { key: 'summary', label: 'Summary (one or two sentences)', type: 'textarea', wide: true, help: 'Shown on the Journal page and in Google results. Leave empty to use the start of the story.' },
-    { key: 'body', label: 'Story', type: 'textarea', wide: true, tall: true, help: 'Leave a blank line between paragraphs.' },
+    { key: 'body', label: 'Story', type: 'textarea', wide: true, tall: true, help: 'Leave a blank line between paragraphs. To add a link, put the words in [square brackets] and the address right after in (round brackets): [through the commission page](commissions.html) or [the Vancouver Spoon Club](https://example.com). Site pages: commissions.html, catalogue.html, wallet-builder.html, journal.html.' },
     { key: 'hidden', label: 'Draft (kept here, not shown on the site)', type: 'check' },
   ],
 };

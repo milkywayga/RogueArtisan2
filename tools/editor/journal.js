@@ -25,8 +25,30 @@ function niceDate(iso) {
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
 }
 const paragraphs = (body) => String(body || '').split(/\n\s*\n/).map(t => t.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+/* Links in the story: [words](address). The address can be a page of this site (commissions.html,
+   wallet-builder.html#m=classic, journal-some-post.html) or a full https:// link, which opens in a new tab.
+   Anything else is left as plain text. */
+const LINK_RE = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+function linkHref(url) {
+  if (/^https?:\/\/[^\s"<>]+$/i.test(url)) return { href: url, external: !/^https?:\/\/(www\.)?rogueartisan\.ca(\/|$)/i.test(url) };
+  if (/^mailto:[^\s"<>@]+@[^\s"<>]+$/i.test(url)) return { href: url, external: false };
+  if (/^\/?[\w-]+(\.html)?([?#][^\s"<>]*)?$/.test(url)) return { href: url.replace(/^\//, ''), external: false };
+  return null;
+}
+function richText(t) {
+  let out = '', last = 0, m;
+  LINK_RE.lastIndex = 0;
+  while ((m = LINK_RE.exec(t))) {
+    const link = linkHref(m[2]);
+    if (!link) continue;
+    out += esc(t.slice(last, m.index)) + `<a href="${esc(link.href)}"${link.external ? ' target="_blank" rel="noopener"' : ''}>${esc(m[1])}</a>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(t.slice(last));
+}
+const plainText = (t) => String(t || '').replace(LINK_RE, '$1');
 function describe(p) {
-  const text = (p.summary || paragraphs(p.body)[0] || '').trim();
+  const text = plainText(p.summary || paragraphs(p.body)[0] || '').trim();
   return text.length > 158 ? text.slice(0, 155).replace(/\s+\S*$/, '') + '…' : text;
 }
 
@@ -106,7 +128,7 @@ function postPage(p, others, c) {
     author: { '@type': 'Person', name: 'Gord', url: SITE },
     publisher: { '@type': 'Organization', name: 'Rogue Artisan', url: SITE, logo: { '@type': 'ImageObject', url: SITE + 'images/icon-512.png' } },
   };
-  const paras = paragraphs(p.body).map(t => `<p>${esc(t)}</p>`).join('\n');
+  const paras = paragraphs(p.body).map(t => `<p>${richText(t)}</p>`).join('\n');
   return head({ title: `${p.name} | Rogue Artisan Journal`, description, url: urlOf(p), image: p.photos[0] && abs(p.photos[0].src), type: 'article', jsonld }, c) + `
 <section class="page-hero product-hero"><div class="container">
   <div class="eyebrow"><a href="journal.html">Journal</a>${p.date ? ` · <time datetime="${esc(p.date)}">${esc(niceDate(p.date))}</time>` : ''}</div>

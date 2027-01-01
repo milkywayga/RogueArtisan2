@@ -297,3 +297,5 @@ code{color:var(--sage)}
 .product-hero .eyebrow a:hover{text-decoration:underline}
 .journal-more-section{padding-top:0}
 .journal-story{align-self:start}
+.journal-story p a{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
+.journal-story p a:hover{color:var(--bone)}
