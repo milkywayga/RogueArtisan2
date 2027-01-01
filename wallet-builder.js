@@ -41,11 +41,11 @@
       parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', backer: 'buttero.black', ...bankParts(3, 'buttero.black'), thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
       parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', backer: 'buttero.blue', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
-    // Passport-sized bifold: a card panel (3 horizontal and 3 vertical card slots) over a passport / bill pocket on each side.
+    // Passport-sized bifold. Left: straight backer, middle wavy 2-pocket panel, front wavy 2-pocket panel. Right: straight backer, front wavy 2-pocket panel.
     mk2: { name: 'The Sentinel Mk.II', kind: 'bifold', layout: 'mk2', openW: 600, closed: { W: 300, H: 420 },
       initialsPart: (side) => `panel${side}`,
       labels: { interior: 'Centre lining' },
-      parts: { exterior: 'buttero.blue', interior: 'pueblo.sapphire', billL: 'buttero.blue', billR: 'buttero.blue', panelL: 'buttero.orange', panelR: 'buttero.orange', thread: 'blue' } },
+      parts: { exterior: 'buttero.blue', interior: 'pueblo.sapphire', backerL: 'buttero.blue', midL: 'pueblo.cognac', panelL: 'buttero.orange', backerR: 'buttero.blue', panelR: 'buttero.orange', thread: 'blue' } },
     // Three stepped vertical pockets on each side, opening toward the fold (1 = front).
     warden: { name: 'The Warden Bifold', kind: 'bifold', layout: 'warden', openW: 700, closed: { W: 340, H: 410 },
       initialsPart: (side) => `pocket${side}1`,
@@ -61,8 +61,8 @@
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     backer: ['Pocket backer (behind pocket 1)', LEATHERS],
-    panelL: ['Left card panel', LEATHERS], billL: ['Left passport / bill pocket', LEATHERS],
-    panelR: ['Right card panel', LEATHERS], billR: ['Right passport / bill pocket', LEATHERS],
+    backerL: ['Left pocket backer', LEATHERS], midL: ['Left middle panel', LEATHERS], panelL: ['Left front panel', LEATHERS],
+    backerR: ['Right pocket backer', LEATHERS], panelR: ['Right front panel', LEATHERS],
     thread: ['Thread', THREADS],
     chFront1: ['Front pocket, top', LEATHERS], chFront2: ['Front pocket, bottom', LEATHERS],
     chBack1: ['Back pocket, top', LEATHERS], chBack2: ['Back pocket, bottom', LEATHERS],
@@ -243,33 +243,35 @@
       return s;
     });
   }
-  // Sentinel Mk.II: a card panel over a passport / bill pocket on each side, both with a thumb scoop along the inner edge.
+  // Sentinel Mk.II: a straight-edged backer on each side, then wavy 2-pocket panels (two on the left, one on the right).
   function drawMk2Open(m) {
     return tallFrame(m, ({ id, W, H, X, Y, half, th }) => {
       let s = '';
-      const centre = W * 0.06, bill = W * 0.075, scoop = 16;
+      const centre = W * 0.06, step = W * 0.055, scoop = 16;
       const edgePath = (x, dir) => { // top to bottom along the inner edge; dir -1 scoops left, +1 right
         const d = scoop * dir, a = Y + H * 0.22, b = Y + H * 0.36, c = Y + H * 0.5, e = Y + H * 0.64, f = Y + H * 0.78;
         return `L${x},${a} C${x},${b} ${x + d},${b} ${x + d},${c} C${x + d},${e} ${x},${e} ${x},${f}`;
       };
       for (const side of ['L', 'R']) {
         const left = side === 'L', dir = left ? -1 : 1;
-        for (const [part, reach] of [[`bill${side}`, half - centre], [`panel${side}`, half - centre - bill]]) {
+        const layers = left
+          ? [[`backer${side}`, half - centre, false], [`mid${side}`, half - centre - step, true], [`panel${side}`, half - centre - 2 * step, true]]
+          : [[`backer${side}`, half - centre, false], [`panel${side}`, half - centre - step, true]];
+        for (const [part, reach, wavy] of layers) {
           const c = colour(part), ex = left ? X + reach : X + W - reach, outer = left ? X - 4 : X + W + 4;
-          const d = `M${outer},${Y - 4} L${ex},${Y - 4} ${edgePath(ex, dir)} L${ex},${Y + H + 4} L${outer},${Y + H + 4} Z`;
+          const edge = wavy ? edgePath(ex, dir) : '';
+          const d = `M${outer},${Y - 4} L${ex},${Y - 4} ${edge} L${ex},${Y + H + 4} L${outer},${Y + H + 4} Z`;
           s += `<g filter="url(#o-shadow)">${panel(id, `<path d="${d}"/>`, c, finish(part))}</g>`;
-          s += `<path d="M${ex},${Y} ${edgePath(ex, dir)} L${ex},${Y + H}" fill="none" stroke="${edgeOf(c)}" stroke-width="2.6"/>`;
+          s += `<path d="M${ex},${Y} ${edge} L${ex},${Y + H}" fill="none" stroke="${edgeOf(c)}" stroke-width="2.6"/>`;
         }
-        // stitch lines that form the card slots: horizontal and vertical slots on each panel
-        const pw = half - centre - bill, px = left ? X : X + W - pw;
+        // stitch lines that form the card slots on the front panel
+        const pw = half - centre - (left ? 2 : 1) * step, px = left ? X : X + W - pw;
         const at = (fx) => left ? px + pw * fx : px + pw * (1 - fx);
         if (left) {
           s += stitch(`M${at(0.3)},${Y + H * 0.14} V${Y + H * 0.38}`, th);
           s += stitch(`M${X + 10},${Y + H * 0.58} H${at(0.72)}`, th);
-          s += stitch(`M${at(0.3)},${Y + H * 0.7} V${Y + H * 0.9}`, th);
         } else {
           s += stitch(`M${at(0.72)},${Y + H * 0.34} H${X + W - 10}`, th);
-          s += stitch(`M${at(0.3)},${Y + H * 0.12} V${Y + H * 0.26}`, th);
           s += stitch(`M${at(0.3)},${Y + H * 0.56} V${Y + H * 0.8}`, th);
         }
       }
