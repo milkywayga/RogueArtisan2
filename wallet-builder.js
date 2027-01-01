@@ -249,10 +249,11 @@
     return tallFrame(m, ({ id, W, H, X, Y, half, th }) => {
       let s = '';
       const centre = W * 0.06, step = W * 0.055, scoop = 16;
-      const edgePath = (x, dir) => { // top to bottom along the inner edge; dir -1 scoops left, +1 right
-        const d = scoop * dir, a = Y + H * 0.22, b = Y + H * 0.36, c = Y + H * 0.5, e = Y + H * 0.64, f = Y + H * 0.78;
-        return `L${x},${a} C${x},${b} ${x + d},${b} ${x + d},${c} C${x + d},${e} ${x},${e} ${x},${f}`;
-      };
+      // top to bottom along the inner edge, one thumb scoop per pocket (upper and lower); dir -1 scoops left, +1 right
+      const edgePath = (x, dir) => [[0.06, 0.44], [0.56, 0.94]].map(([t0, t1]) => {
+        const d = scoop * dir, a = Y + H * t0, f = Y + H * t1, c = (a + f) / 2, q = (f - a) * 0.3;
+        return `L${x},${a} C${x},${a + q} ${x + d},${c - q} ${x + d},${c} C${x + d},${c + q} ${x},${f - q} ${x},${f}`;
+      }).join(' ');
       for (const side of ['L', 'R']) {
         const left = side === 'L', dir = left ? -1 : 1;
         const layers = left
