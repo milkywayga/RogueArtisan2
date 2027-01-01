@@ -15,6 +15,26 @@ if(productField){
   if(type && typeField && [...typeField.options].some(o => o.text === type)) typeField.value = type;
   const notes = params.get("notes"), notesField = document.querySelector("#notes");
   if(notes && notesField && !notesField.value) notesField.value = notes.slice(0, 2000);
+  // Budget follows the catalogue's "from" prices (products.js): ranges that end below the chosen
+  // piece's starting price are greyed out, and the starting price is shown under the field.
+  const budget = document.querySelector("#budget");
+  if(budget){
+    const hint = document.createElement("p"); hint.className = "help budget-hint"; hint.hidden = true;
+    budget.insertAdjacentElement("afterend", hint);
+    const maxOf = (label) => { const n = (label.match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, "")); return /under/i.test(label) ? n[0] - 0.01 : /\+$/.test(label.trim()) ? Infinity : n.length ? Math.max(...n) : Infinity; };
+    const updateBudget = () => {
+      const typed = productField.value.trim().toLowerCase();
+      const match = (window.ROGUE_PRODUCTS || []).filter(p => p.price != null && typed.startsWith(p.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
+      const from = match ? Number(match.price) : 0;
+      [...budget.options].forEach(o => { o.disabled = from > 0 && maxOf(o.text) < from; });
+      if(budget.selectedOptions[0] && budget.selectedOptions[0].disabled) budget.value = [...budget.options].find(o => !o.disabled).value;
+      hint.hidden = !match;
+      if(match) hint.textContent = `${match.name}: from $${match.price} CAD.`;
+    };
+    productField.addEventListener("input", updateBudget);
+    productField.addEventListener("change", updateBudget);
+    updateBudget();
+  }
 }
 if(form){
   const FALLBACK_EMAIL = "info@rogueartisan.ca";
