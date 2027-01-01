@@ -41,6 +41,16 @@
       parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', backer: 'buttero.black', ...bankParts(3, 'buttero.black'), thread: 'white' } },
     sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
       parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', backer: 'buttero.blue', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
+    // Passport-sized bifold: a card panel (3 horizontal and 3 vertical card slots) over a passport / bill pocket on each side.
+    mk2: { name: 'The Sentinel Mk.II', kind: 'bifold', layout: 'mk2', openW: 600, closed: { W: 300, H: 420 },
+      initialsPart: (side) => `panel${side}`,
+      labels: { interior: 'Centre lining' },
+      parts: { exterior: 'buttero.blue', interior: 'pueblo.sapphire', billL: 'buttero.blue', billR: 'buttero.blue', panelL: 'buttero.orange', panelR: 'buttero.orange', thread: 'blue' } },
+    // Three stepped vertical pockets on each side, opening toward the fold (1 = front).
+    warden: { name: 'The Warden Bifold', kind: 'bifold', layout: 'warden', openW: 700, closed: { W: 340, H: 410 },
+      initialsPart: (side) => `pocket${side}1`,
+      labels: { interior: 'Centre lining', pocketL1: 'Left pocket 1 (front)', pocketL3: 'Left pocket 3 (back)', pocketR1: 'Right pocket 1 (front)', pocketR3: 'Right pocket 3 (back)' },
+      parts: { exterior: 'buttero.black', interior: 'buttero.black', pocketL1: 'buttero.black', pocketL2: 'buttero.red', pocketL3: 'buttero.blue', pocketR1: 'buttero.black', pocketR2: 'buttero.red', pocketR3: 'buttero.blue', thread: 'black' } },
     vertical: { name: 'Vertical Cardholder', kind: 'vertical',
       labels: { exterior: 'Back panel' },
       parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
@@ -51,6 +61,8 @@
   const PART_INFO = {
     exterior: ['Exterior', LEATHERS], interior: ['Interior lining', LEATHERS],
     backer: ['Pocket backer (behind pocket 1)', LEATHERS],
+    panelL: ['Left card panel', LEATHERS], billL: ['Left passport / bill pocket', LEATHERS],
+    panelR: ['Right card panel', LEATHERS], billR: ['Right passport / bill pocket', LEATHERS],
     thread: ['Thread', THREADS],
     chFront1: ['Front pocket, top', LEATHERS], chFront2: ['Front pocket, bottom', LEATHERS],
     chBack1: ['Back pocket, top', LEATHERS], chBack2: ['Back pocket, bottom', LEATHERS],
@@ -67,7 +79,7 @@
   let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', initialsSide: 'R', mark: true };
   // Initials are offered on the bifolds only, debossed on the bottom inside pocket (Classic pocket 3, Sentinel pocket 4), left or right.
   const initialsOn = () => MODELS[state.model].kind === 'bifold' && state.initials.trim() !== '';
-  const initialsPart = () => `pocket${state.initialsSide}${MODELS[state.model].pockets}`;
+  const initialsPart = () => { const m = MODELS[state.model]; return m.initialsPart ? m.initialsPart(state.initialsSide) : `pocket${state.initialsSide}${m.pockets}`; };
   let logoHref = 'images/Rogue-Logo-1-White.png';
 
   /* ---------- colour helpers ---------- */
@@ -154,7 +166,15 @@
   }
 
   /* ---------- bifold ---------- */
+  // Initials, debossed in the bottom outer corner of the chosen inside pocket.
+  function cornerInitials(X, Y, W, H, size) {
+    if (!initialsOn()) return '';
+    const left = state.initialsSide === 'L';
+    return initials(left ? X + 34 : X + W - 34, Y + H - 32, size, colour(initialsPart()), left ? 'start' : 'end');
+  }
   function drawBifoldOpen(m) {
+    if (m.layout === 'mk2') return drawMk2Open(m);
+    if (m.layout === 'warden') return drawWardenOpen(m);
     const id = 'o', W = 880, H = 380, X = 60, Y = 50, R = 18, half = W / 2;
     const ext = colour('exterior'), int = colour('interior'), th = colour('thread'), edge = edgeOf(ext);
     const outline = roundRect(X, Y, W, H, R);
@@ -179,10 +199,6 @@
         s += `<line x1="${px}" y1="${top + 1}" x2="${px + bw}" y2="${top + 1}" stroke="${pe}" stroke-width="2.6"/>`;
         s += `<line x1="${px}" y1="${top + 3}" x2="${px + bw}" y2="${top + 3}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
       }
-      if (initialsOn() && state.initialsSide === sideKey) {
-        const lastTop = top0 + (n - 1) * step;
-        s += initials(px + bw / 2, lastTop + (Y + H - lastTop) * 0.62, 34, colour(`pocket${sideKey}${n}`), 'middle');
-      }
       // burnished edge and stitching along the bank's inner side, next to the fold
       s += `<line x1="${inner}" y1="${bTop}" x2="${inner}" y2="${Y + H}" stroke="${pe}" stroke-width="2.6"/>`;
       const sx = left ? inner - 12 : inner + 12;
@@ -190,12 +206,78 @@
     });
     s += `<rect x="${X + half - 30}" y="${Y}" width="60" height="${H}" fill="url(#o-fold)"/>`;
     s += `</g>`;
+    s += cornerInitials(X, Y, W, H, 32);
     s += stitch(roundRect(X + 10, Y + 10, W - 20, H - 20, R - 8), th);
     s += `<path d="${outline}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
     return { viewBox: '0 0 1000 470', svg: s };
   }
-  function drawBifoldClosed() {
-    const id = 'c', W = 440, H = 380, X = 40, Y = 40, R = 18;
+
+  /* ---------- tall bifolds (Warden, Sentinel Mk.II): same frame, different insides ---------- */
+  function tallFrame(m, inside) {
+    const id = 'o', W = m.openW, H = 410, X = (1000 - W) / 2, Y = 30, R = 16, half = W / 2;
+    const ext = colour('exterior'), th = colour('thread');
+    const outline = roundRect(X, Y, W, H, R);
+    let s = defs(id) + `<clipPath id="o-clip"><path d="${outline}"/></clipPath>`;
+    s += `<g filter="url(#o-drop)"><path d="${outline}" fill="${shade(ext, -0.2)}"/></g>`;
+    s += `<g clip-path="url(#o-clip)">` + panel(id, `<path d="${outline}"/>`, colour('interior'), finish('interior'));
+    s += inside({ id, W, H, X, Y, half, th });
+    s += `<rect x="${X + half - 26}" y="${Y}" width="52" height="${H}" fill="url(#o-fold)"/></g>`;
+    s += cornerInitials(X, Y, W, H, 26);
+    s += stitch(roundRect(X + 10, Y + 10, W - 20, H - 20, R - 8), th);
+    s += `<path d="${outline}" fill="none" stroke="${edgeOf(ext)}" stroke-width="3.2"/>`;
+    return { viewBox: `${X - 40} 0 ${W + 80} 470`, svg: s };
+  }
+  // Warden: three vertical pockets per side, stepped toward the fold; the back pocket's edge is nearest the centre.
+  function drawWardenOpen(m) {
+    return tallFrame(m, ({ id, W, H, X, Y, half }) => {
+      let s = '';
+      const centre = W * 0.085, strip = W * 0.065;
+      for (const side of ['L', 'R']) {
+        for (let i = 3; i >= 1; i--) {
+          const part = `pocket${side}${i}`, c = colour(part), reach = half - centre - (3 - i) * strip;
+          const x0 = side === 'L' ? X - 4 : X + W - reach, edgeX = side === 'L' ? X + reach : X + W - reach;
+          s += `<g filter="url(#o-shadow)">${panel(id, `<rect x="${x0}" y="${Y - 4}" width="${reach + 4}" height="${H + 8}"/>`, c, finish(part))}</g>`;
+          s += `<line x1="${edgeX}" y1="${Y}" x2="${edgeX}" y2="${Y + H}" stroke="${edgeOf(c)}" stroke-width="2.6"/>`;
+        }
+      }
+      return s;
+    });
+  }
+  // Sentinel Mk.II: a card panel over a passport / bill pocket on each side, both with a thumb scoop along the inner edge.
+  function drawMk2Open(m) {
+    return tallFrame(m, ({ id, W, H, X, Y, half, th }) => {
+      let s = '';
+      const centre = W * 0.06, bill = W * 0.075, scoop = 16;
+      const edgePath = (x, dir) => { // top to bottom along the inner edge; dir -1 scoops left, +1 right
+        const d = scoop * dir, a = Y + H * 0.22, b = Y + H * 0.36, c = Y + H * 0.5, e = Y + H * 0.64, f = Y + H * 0.78;
+        return `L${x},${a} C${x},${b} ${x + d},${b} ${x + d},${c} C${x + d},${e} ${x},${e} ${x},${f}`;
+      };
+      for (const side of ['L', 'R']) {
+        const left = side === 'L', dir = left ? -1 : 1;
+        for (const [part, reach] of [[`bill${side}`, half - centre], [`panel${side}`, half - centre - bill]]) {
+          const c = colour(part), ex = left ? X + reach : X + W - reach, outer = left ? X - 4 : X + W + 4;
+          const d = `M${outer},${Y - 4} L${ex},${Y - 4} ${edgePath(ex, dir)} L${ex},${Y + H + 4} L${outer},${Y + H + 4} Z`;
+          s += `<g filter="url(#o-shadow)">${panel(id, `<path d="${d}"/>`, c, finish(part))}</g>`;
+          s += `<path d="M${ex},${Y} ${edgePath(ex, dir)} L${ex},${Y + H}" fill="none" stroke="${edgeOf(c)}" stroke-width="2.6"/>`;
+        }
+        // stitch lines that form the card slots: horizontal and vertical slots on each panel
+        const pw = half - centre - bill, px = left ? X : X + W - pw;
+        const at = (fx) => left ? px + pw * fx : px + pw * (1 - fx);
+        if (left) {
+          s += stitch(`M${at(0.3)},${Y + H * 0.14} V${Y + H * 0.38}`, th);
+          s += stitch(`M${X + 10},${Y + H * 0.58} H${at(0.72)}`, th);
+          s += stitch(`M${at(0.3)},${Y + H * 0.7} V${Y + H * 0.9}`, th);
+        } else {
+          s += stitch(`M${at(0.72)},${Y + H * 0.34} H${X + W - 10}`, th);
+          s += stitch(`M${at(0.3)},${Y + H * 0.12} V${Y + H * 0.26}`, th);
+          s += stitch(`M${at(0.3)},${Y + H * 0.56} V${Y + H * 0.8}`, th);
+        }
+      }
+      return s;
+    });
+  }
+  function drawBifoldClosed(m) {
+    const id = 'c', { W, H } = m.closed || { W: 440, H: 380 }, X = 40, Y = 40, R = 18;
     const ext = colour('exterior'), th = colour('thread'), edge = edgeOf(ext);
     // the fold (spine) is on the left: square there, rounded on the open edge
     const outline = `M${X + 6},${Y} H${X + W - R} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} H${X + 6} Q${X},${Y + H} ${X},${Y + H - 6} V${Y + 6} Q${X},${Y} ${X + 6},${Y} Z`;
@@ -208,7 +290,7 @@
     const cx = X + W - 84;
     s += stamp(id, cx - 34, Y + H - 112, 68, ext);
     s += `<path d="M${X + W - R},${Y} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} M${X + 6},${Y} H${X + W - R} M${X + 6},${Y + H} H${X + W - R}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
-    return { viewBox: '0 0 520 460', svg: s };
+    return { viewBox: `0 0 ${W + 80} ${H + 80}`, svg: s };
   }
 
   /* ---------- cardholder ---------- */
@@ -280,7 +362,7 @@
     const m = MODELS[state.model];
     const vertical = m.kind !== 'bifold'; // cardholders show front and back side by side in one view
     const open = m.kind === 'bifold' ? drawBifoldOpen(m) : m.kind === 'vertical' ? drawVertical() : drawCardholder();
-    const closed = m.kind === 'bifold' ? drawBifoldClosed() : { viewBox: '0 0 10 10', svg: '' };
+    const closed = m.kind === 'bifold' ? drawBifoldClosed(m) : { viewBox: '0 0 10 10', svg: '' };
     for (const [el, d] of [[$('#wb-open'), open], [$('#wb-closed'), closed]]) {
       el.setAttribute('viewBox', d.viewBox);
       el.innerHTML = d.svg;
@@ -308,7 +390,8 @@
     if (!bifold) return;
     document.querySelectorAll('[data-iside]').forEach(b => {
       b.setAttribute('aria-checked', String(b.dataset.iside === state.initialsSide));
-      b.textContent = `${b.dataset.iside === 'L' ? 'Left' : 'Right'} pocket ${n}`;
+      const m = MODELS[state.model], side = b.dataset.iside;
+      b.textContent = labelOf(m.initialsPart ? m.initialsPart(side) : `pocket${side}${n}`).replace(/ \(.*\)$/, '');
     });
   }
   function buildControls() {
