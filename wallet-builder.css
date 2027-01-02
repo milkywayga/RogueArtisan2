@@ -50,3 +50,5 @@
 .wb-card-none{margin:0}
 #wb-card-wrap[hidden],.wb-card-none[hidden]{display:none}
 .wb-svg-closed.with-card{max-width:92%}
+.wb-share{margin:14px 0 0}
+.wb-share a{color:var(--brass)}

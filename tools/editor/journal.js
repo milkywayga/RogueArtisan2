@@ -100,6 +100,27 @@ ${c.footer}
 </body></html>
 `;
 
+const IG_PROFILE = 'https://www.instagram.com/rogue_artisan';
+// A post's matching Instagram post (optional): only instagram.com post / reel links, without the tracking part.
+function igUrl(p) {
+  const m = /^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i.exec(String(p.instagram || '').trim());
+  return m ? `https://www.instagram.com/${m[1].toLowerCase() === 'reels' ? 'reel' : m[1].toLowerCase()}/${m[2]}/` : '';
+}
+/* "Follow the bench": up to 6 recent Journal photos, each linking to its Instagram post (or the profile). */
+function followSection(posts) {
+  const tiles = [];
+  for (const p of posts) for (const ph of p.photos) if (tiles.length < 6) tiles.push({ ph, href: igUrl(p) || IG_PROFILE, name: p.name });
+  return `
+<section class="section follow-ig"><div class="container">
+  <div class="section-head"><div><div class="eyebrow">On Instagram</div><h2>Follow the bench</h2></div>
+  <p>New builds, works in progress and the stories behind them. Follow <a href="${IG_PROFILE}" target="_blank" rel="noopener">@rogue_artisan</a> to see them first.</p></div>
+${tiles.length ? `  <div class="ig-grid">
+${tiles.map(t => `    <a class="ig-tile" href="${esc(t.href)}" target="_blank" rel="noopener" aria-label="${esc(t.name)} on Instagram"><img src="${esc(t.ph.src)}" alt="${esc(t.ph.alt || t.name)}" loading="lazy" decoding="async"></a>`).join('\n')}
+  </div>` : ''}
+  <div class="actions"><a class="btn btn-primary" href="${IG_PROFILE}" target="_blank" rel="noopener">Follow @rogue_artisan on Instagram</a></div>
+</div></section>`;
+}
+
 function card(p) {
   const cover = p.photos[0];
   return `<a class="journal-card" href="${fileOf(p)}">
@@ -119,8 +140,8 @@ ${p.photos.map((ph, i) => `    <button class="gallery-thumb${i ? '' : ' active'}
 </div></div>`;
 }
 
-function postPage(p, others, c) {
-  const description = describe(p);
+function postPage(p, others, c, posts) {
+  const description = describe(p), ig = igUrl(p);
   const jsonld = {
     '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.name, description,
     url: urlOf(p), mainEntityOfPage: urlOf(p),
@@ -137,14 +158,16 @@ function postPage(p, others, c) {
   ${p.summary ? `<p class="lead">${esc(p.summary)}</p>` : ''}
 </div></section>
 <section class="section"><div class="container ${p.photos.length ? 'detail-layout' : 'journal-text-only'}">
-  ${p.photos.length ? `<div class="detail-media">${gallery(p)}<p class="small gallery-note"><a class="gallery-instagram" href="https://www.instagram.com/rogue_artisan" target="_blank" rel="noopener">See more photos on Instagram →</a></p></div>` : ''}
+  ${p.photos.length ? `<div class="detail-media">${gallery(p)}<p class="small gallery-note"><a class="gallery-instagram" href="${ig || IG_PROFILE}" target="_blank" rel="noopener">${ig ? 'See this post on Instagram →' : 'See more photos on Instagram →'}</a></p></div>` : ''}
   <div class="detail-copy journal-story">
     <div class="eyebrow">The story</div>
     ${paras}
     <div class="actions"><a class="btn btn-primary" href="commissions.html">Start a commission</a><a class="btn btn-secondary" href="wallet-builder.html">Design your wallet</a></div>
+    ${ig ? `<p class="journal-ig"><a href="${ig}" target="_blank" rel="noopener">Like this build? See the post on Instagram and say hello →</a></p>` : ''}
     <p class="status-note" data-commission-status hidden></p>
   </div>
 </div></section>
+${followSection(posts)}
 ${others.length ? `<section class="section journal-more-section"><div class="container">
   <div class="eyebrow">More from the journal</div>
   <div class="journal-grid">
@@ -170,6 +193,7 @@ ${posts.length ? `  <div class="journal-grid">
 ${posts.map(card).join('\n')}
   </div>` : '  <p class="lead">The first stories are on their way. In the meantime, see recent work on <a href="https://www.instagram.com/rogue_artisan" target="_blank" rel="noopener">Instagram</a>.</p>'}
 </div></section>
+${posts.length ? followSection(posts) : ''}
 ` + tail(c);
 }
 
@@ -239,7 +263,7 @@ function buildJournal(root = ROOT) {
   const keep = new Set(['journal.html']);
   posts.forEach((p) => {
     keep.add(fileOf(p));
-    write(fileOf(p), postPage(p, posts.filter(o => o !== p).slice(0, 3), c));
+    write(fileOf(p), postPage(p, posts.filter(o => o !== p).slice(0, 3), c, posts));
   });
   // Remove pages of posts that were deleted, renamed or set to Draft (only pages this script made).
   for (const f of fs.readdirSync(root)) {
