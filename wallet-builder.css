@@ -44,3 +44,9 @@
   .wb-hero{padding-top:120px;padding-bottom:10px}
 }
 .wb-note{margin:4px 0 18px;font-size:.86rem;line-height:1.6}
+.wb-specs{margin:14px 0 10px;font-size:.88rem;line-height:1.6;color:#c6ccc3}
+.wb-specs strong{color:var(--bone)}
+.wb-specs a{color:var(--brass);white-space:nowrap}
+.wb-card-none{margin:0}
+#wb-card-wrap[hidden],.wb-card-none[hidden]{display:none}
+.wb-svg-closed.with-card{max-width:92%}

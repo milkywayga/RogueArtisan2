@@ -36,13 +36,14 @@
   // Bifold card banks: one choice per pocket, e.g. L1..L3 and R1..R3 (1 = top).
   function bankParts(n, v) { const o = {}; for (const side of ['L', 'R']) for (let i = 1; i <= n; i++) o[`pocket${side}${i}`] = v; return o; }
   // Each style lists the parts a customer can colour, and how it is drawn.
+  // size: closed width x height x thickness in inches, where measured (the others are added once built and measured).
   const MODELS = {
-    classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3,
+    classic: { name: 'The Classic Bifold', kind: 'bifold', pockets: 3, size: [4.75, 3.28, 0.75], slots: 6,
       parts: { exterior: 'buttero.black', interior: 'pueblo.cognac', backer: 'buttero.black', ...bankParts(3, 'buttero.black'), thread: 'white' } },
-    sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4,
+    sentinel: { name: 'The Sentinel', kind: 'bifold', pockets: 4, size: [4.75, 3.75, 0.75], slots: 8,
       parts: { exterior: 'buttero.blue', interior: 'pueblo.cognac', backer: 'buttero.blue', ...bankParts(4, 'buttero.blue'), thread: 'white' } },
     // Passport-sized bifold. Left: straight backer, middle wavy 2-pocket panel, front wavy 2-pocket panel. Right: straight backer, front wavy 2-pocket panel.
-    mk2: { name: 'The Sentinel Mk.II', kind: 'bifold', layout: 'mk2', openW: 600, closed: { W: 300, H: 420 },
+    mk2: { name: 'The Sentinel Mk.II', kind: 'bifold', layout: 'mk2', slots: 6, openW: 600, closed: { W: 300, H: 420 },
       initialsPart: (side) => `panel${side}`,
       parts: { exterior: 'buttero.blue', backerL: 'buttero.blue', midL: 'pueblo.cognac', panelL: 'buttero.orange', backerR: 'buttero.blue', panelR: 'buttero.orange', thread: 'blue' } },
     // Three stepped vertical pockets on each side, opening toward the fold (1 = front).
@@ -50,10 +51,10 @@
       initialsPart: (side) => `pocket${side}1`,
       labels: { interior: 'Centre lining', pocketL1: 'Left pocket 1 (front)', pocketL3: 'Left pocket 3 (back)', pocketR1: 'Right pocket 1 (front)', pocketR3: 'Right pocket 3 (back)' },
       parts: { exterior: 'buttero.black', interior: 'buttero.black', pocketL1: 'buttero.black', pocketL2: 'buttero.red', pocketL3: 'buttero.blue', pocketR1: 'buttero.black', pocketR2: 'buttero.red', pocketR3: 'buttero.blue', thread: 'black' } },
-    vertical: { name: 'Vertical Cardholder', kind: 'vertical',
+    vertical: { name: 'Vertical Cardholder', kind: 'vertical', product: 'Cardholders',
       labels: { exterior: 'Back panel' },
       parts: { exterior: 'buttero.black', front1: 'pueblo.cognac', front2: 'buttero.blue', front3: 'pueblo.cognac', front4: 'buttero.blue', front5: 'pueblo.cognac', thread: 'white' } },
-    cardholder: { name: 'Cardholder', kind: 'cardholder',
+    cardholder: { name: 'Cardholder', kind: 'cardholder', product: 'Cardholders',
       labels: { exterior: 'Body (centre slot)' },
       parts: { exterior: 'buttero.blue', chFront1: 'pueblo.cognac', chFront2: 'pueblo.cognac', chBack1: 'pueblo.cognac', chBack2: 'pueblo.cognac', thread: 'white' } },
   };
@@ -75,7 +76,11 @@
   const labelOf = (part) => (MODELS[state.model].labels || {})[part] || PART_INFO[part][0];
   const $ = (s) => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
-  let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', initialsSide: 'R', mark: true };
+  let state = { model: 'classic', parts: { ...MODELS.classic.parts }, initials: '', initialsSide: 'R', mark: true, card: false };
+  const IN_MM = 25.4, CARD = [3.370, 2.125]; // a standard bank card, in inches
+  const fmtIn = (v) => String(Math.round(v * 100) / 100);
+  const sizeText = (m) => m.size ? `about ${m.size.map(fmtIn).join(' × ')} in (${m.size.map(v => Math.round(v * IN_MM)).join(' × ')} mm) closed` : '';
+  const productOf = (m) => (window.ROGUE_PRODUCTS || []).find(p => p.name === (m.product || m.name));
   // Initials are offered on the bifolds only, debossed on the bottom inside pocket (Classic pocket 3, Sentinel pocket 4), left or right.
   const initialsOn = () => MODELS[state.model].kind === 'bifold' && state.initials.trim() !== '';
   const initialsPart = () => { const m = MODELS[state.model]; return m.initialsPart ? m.initialsPart(state.initialsSide) : `pocket${state.initialsSide}${m.pockets}`; };
@@ -281,7 +286,10 @@
     });
   }
   function drawBifoldClosed(m) {
-    const id = 'c', { W, H } = m.closed || { W: 440, H: 380 }, X = 40, Y = 40, R = 18;
+    // measured styles are drawn to scale: 440 units across the closed width
+    const ppi = m.size ? 440 / m.size[0] : 0;
+    const { W, H } = m.size ? { W: 440, H: Math.round(m.size[1] * ppi) } : (m.closed || { W: 440, H: 380 });
+    const id = 'c', X = 40, Y = 40, R = 18;
     const ext = colour('exterior'), th = colour('thread'), edge = edgeOf(ext);
     // the fold (spine) is on the left: square there, rounded on the open edge
     const outline = `M${X + 6},${Y} H${X + W - R} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} H${X + 6} Q${X},${Y + H} ${X},${Y + H - 6} V${Y + 6} Q${X},${Y} ${X + 6},${Y} Z`;
@@ -294,6 +302,16 @@
     const cx = X + W - 84;
     s += stamp(id, cx - 34, Y + H - 112, 68, ext);
     s += `<path d="M${X + W - R},${Y} Q${X + W},${Y} ${X + W},${Y + R} V${Y + H - R} Q${X + W},${Y + H} ${X + W - R},${Y + H} M${X + 6},${Y} H${X + W - R} M${X + 6},${Y + H} H${X + W - R}" fill="none" stroke="${edge}" stroke-width="3.2"/>`;
+    if (state.card && ppi) {
+      // the card stands beside the wallet, bottoms lined up, at the same scale
+      const cw = CARD[0] * ppi, ch = CARD[1] * ppi, cx = X + W + 40, cy = Y + H - ch;
+      s += `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${0.125 * ppi}" fill="rgba(233,226,210,.07)" stroke="rgba(233,226,210,.55)" stroke-width="2" stroke-dasharray="7 6"/>`;
+      s += `<rect x="${cx + 0.35 * ppi}" y="${cy + 0.8 * ppi}" width="${0.45 * ppi}" height="${0.35 * ppi}" rx="4" fill="none" stroke="rgba(233,226,210,.35)" stroke-width="1.5"/>`;
+      const font = `font-family="Inter,system-ui,sans-serif" fill="rgba(233,226,210,.75)" text-anchor="middle"`;
+      s += `<text x="${cx + cw / 2}" y="${cy + ch / 2 + 4}" font-size="22" ${font}>Bank card</text>`;
+      s += `<text x="${cx + cw / 2}" y="${cy + ch / 2 + 32}" font-size="16" ${font}>3.37 × 2.13 in</text>`;
+      return { viewBox: `0 0 ${cx + cw + 40} ${H + 80}`, svg: s };
+    }
     return { viewBox: `0 0 ${W + 80} ${H + 80}`, svg: s };
   }
 
@@ -362,8 +380,21 @@
   }
 
   /* ---------- render ---------- */
+  function renderSpecs(m) {
+    const prod = productOf(m), bits = [`<strong>${m.name}</strong>`];
+    bits.push(m.size ? sizeText(m) : 'size to come');
+    if (m.slots) bits.push(`${m.slots} card slots`);
+    if (prod && prod.price != null) bits.push(`from $${prod.price} CAD`);
+    const link = prod && prod.page ? ` <a href="${prod.page}">See the product page →</a>` : '';
+    $('#wb-specs').innerHTML = bits.join(' · ') + '.' + link;
+    const cardOk = m.kind === 'bifold' && !!m.size;
+    $('#wb-card-wrap').hidden = !cardOk;
+    $('#wb-card-none').hidden = cardOk || m.kind !== 'bifold';
+  }
   function render() {
     const m = MODELS[state.model];
+    renderSpecs(m);
+    $('#wb-closed').classList.toggle('with-card', state.card && m.kind === 'bifold' && !!m.size);
     const vertical = m.kind !== 'bifold'; // cardholders show front and back side by side in one view
     const open = m.kind === 'bifold' ? drawBifoldOpen(m) : m.kind === 'vertical' ? drawVertical() : drawCardholder();
     const closed = m.kind === 'bifold' ? drawBifoldClosed(m) : { viewBox: '0 0 10 10', svg: '' };
@@ -383,6 +414,7 @@
   function summaryLines() {
     const m = MODELS[state.model];
     const lines = Object.keys(m.parts).map(p => `${labelOf(p)}: ${byId(PART_INFO[p][1], state.parts[p])[1]}`);
+    if (m.size) lines.unshift(`Size: ${sizeText(m)}`);
     if (initialsOn()) lines.push(`Initials: ${state.initials.trim().toUpperCase()}, stamped on ${labelOf(initialsPart()).toLowerCase()} (inside)`);
     lines.push(`Maker's mark: ${state.mark ? 'yes' : 'no'}`);
     return lines;
@@ -462,6 +494,7 @@
   });
   $('#wb-initials').addEventListener('input', (e) => { state.initials = e.target.value.replace(/[^a-z0-9&.\- ]/gi, '').slice(0, 3); e.target.value = state.initials; render(); });
   $('#wb-mark').addEventListener('change', (e) => { state.mark = e.target.checked; render(); });
+  $('#wb-card').addEventListener('change', (e) => { state.card = e.target.checked; render(); });
 
   /* ---------- share link and image download ---------- */
   function encodeState() {
